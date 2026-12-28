@@ -143,4 +143,65 @@ void main() {
     await tapAndSettle(t, key('plan-timeline'));
     expect(text('after Permit'), findsOneWidget);
   });
+
+  testWidgets('VW-10 the week can start on Sunday', (t) async {
+    h.store.setSetting('weekStart', '7');
+    await h.start(t);
+    await tapAndSettle(t, key('tab-Plan'));
+    await tapAndSettle(t, key('plan-calendar'));
+    await tapAndSettle(t, text('Week'));
+    expect(text('Week of 27 December'), findsOneWidget);
+  });
+
+  testWidgets('VW-11 the board can show sections', (t) async {
+    final trip = p.addProject('Trip');
+    p.updateProject(trip.id, {
+      'sections': ['Before', 'After'],
+    });
+    p.add('Pack', {'projectId': trip.id, 'section': 'Before'});
+    await h.start(t);
+    await tapAndSettle(t, key('tab-Plan'));
+    await tapAndSettle(t, key('plan-board'));
+    await tapAndSettle(t, text('Section'));
+    expect(text('Before'), findsOneWidget);
+    expect(text('No section'), findsOneWidget);
+    expect(text('Pack'), findsOneWidget);
+  });
+
+  testWidgets('VW-12 filters are built by tapping', (t) async {
+    p.add('Urgent', {'priority': 1});
+    p.add('Calm');
+    await h.start(t);
+    await tapAndSettle(t, key('tab-Lists'));
+    await tapAndSettle(t, key('search'));
+    await tapAndSettle(t, key('filter-Priority 1'));
+    expect(text('Urgent'), findsOneWidget);
+    expect(text('Calm'), findsNothing);
+    await tapAndSettle(t, key('filter-Priority 1'));
+    expect(t.widget<TextField>(key('query')).controller!.text, isEmpty);
+  });
+
+  test('VW-13 planning stays quick with many tasks', () {
+    h.store.change('Many', () {
+      for (var i = 0; i < 20000; i++) {
+        h.store.put('task', {
+          'id': 'm$i',
+          'title': 't$i',
+          'status': i.isEven ? 'done' : 'open',
+          'planned': i < 400 ? '2026-12-28' : null,
+          'estimate': 10,
+          'spent': 10,
+          'createdAt': 0,
+        });
+      }
+    });
+    final watch = Stopwatch()..start();
+    final factor = p.factors();
+    final all = p.tasks().toList();
+    for (final task in all.take(2000)) {
+      factor(task);
+    }
+    p.load(p.day);
+    expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+  });
 }
