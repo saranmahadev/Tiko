@@ -2,6 +2,18 @@
 
 Each roadmap phase is a release. Built on 28 December 2026; none has been tried on a phone yet.
 
+## 1.0.0 First stable release
+From a walkthrough as a first-time user.
+- A task added from Today now shows on Today, and every "Added" message says where it went.
+- Unfinished tasks from earlier days stay on Today, with one tap to move them all.
+- Restore asks first, says what it replaces and keeps a copy of what was there.
+- Import refuses files it cannot read, and reads Tiko's own JSON, CSV and Markdown back.
+- Reminders can be set while adding; ones that cannot ring say so.
+- Back no longer throws typed text away without asking. The backup passphrase is typed twice.
+- Destructive single taps removed; turning the PIN off asks for it; Undo only undoes what it names.
+- No overflow on small phones with large text, plainer wording, a shorter Simple mode.
+- One-time offers of a daily summary and a monthly backup.
+
 ## 0.14.0 Sound and haptics
 Ten original sounds and a touch pattern for every cue: add, done, day clear, delete, undo, drag and drop, snooze, focus start and finish, errors. Each can be turned off; sounds are muted in quiet hours and when the phone is silent.
 

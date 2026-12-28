@@ -14,6 +14,7 @@ Attachments (up to 10 MB each) are in a `blob` table of the same encrypted datab
 | sqlite3 (hook `source: sqlite3mc`) | encryption at rest |
 | path, path_provider | database file location |
 | flutter_secure_storage | database key in the Android Keystore |
+| integration_test (dev) | runs the real app on a device; not shipped |
 | cryptography | PBKDF2 for the PIN, AES-GCM for backups; pure Dart |
 
 Device features (share, files, notifications, widget) go through `lib/platform/device.dart` to Kotlin, so no package or permission is added for them.
