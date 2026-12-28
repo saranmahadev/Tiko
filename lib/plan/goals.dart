@@ -19,7 +19,8 @@ class Goals extends StatelessWidget {
           final name = await askText(context, 'Goal');
           if (name == null || name.isEmpty || !context.mounted) return;
           final why = await askText(context, 'Why it matters');
-          planner.addGoal(name, why ?? '', const []);
+          if (why == null) return;
+          planner.addGoal(name, why, const []);
         },
         child: const Text('New goal'),
       ),

@@ -20,7 +20,16 @@ class _JournalState extends State<Journal> {
   late int? _mood = _planner.journal(_planner.day)?['mood'] as int?;
 
   @override
-  Widget build(BuildContext context) => Watch(widget.deps, (context) {
+  Widget build(BuildContext context) => Guard(
+    dirty: () {
+      final saved = _planner.journal(_planner.day);
+      return _text.trim() != (saved?['text'] as String? ?? '') ||
+          _mood != saved?['mood'];
+    },
+    child: _screen(context),
+  );
+
+  Widget _screen(BuildContext context) => Watch(widget.deps, (context) {
     final entries = widget.deps.store.all('journal').toList()
       ..sort((a, b) => (b['id'] as String).compareTo(a['id'] as String));
     final done = _planner.doneOn(_planner.day);

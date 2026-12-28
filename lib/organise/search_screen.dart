@@ -38,7 +38,7 @@ class _SearchScreenState extends State<SearchScreen> {
       _picked.forEach(apply);
     });
     setState(_picked.clear);
-    undoBar(context, widget.deps, '$label: $n tasks');
+    undoBar(context, widget.deps, '$label: $n task${n == 1 ? '' : 's'}');
   }
 
   static const _filters = {
@@ -92,7 +92,10 @@ class _SearchScreenState extends State<SearchScreen> {
             tooltip: 'Save as view',
             icon: const Icon(Icons.bookmark_add_outlined),
             onPressed: () async {
-              if (query.isEmpty) return;
+              if (query.isEmpty) {
+                say(context, 'Type a search or pick a filter first.');
+                return;
+              }
               final name = await askText(context, 'Name this view');
               if (name != null && name.isNotEmpty) {
                 planner.saveView(name, query);
@@ -173,23 +176,6 @@ class _SearchScreenState extends State<SearchScreen> {
             prefixIcon: Icon(Icons.search),
           ),
           onChanged: (_) => setState(() {}),
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final q in const [
-              'is:open',
-              'is:late',
-              'deadline<7d',
-              'p<=2',
-              'is:repeating',
-            ])
-              ActionChip(
-                label: Text(q),
-                onPressed: () =>
-                    setState(() => _query.text = '${_query.text} $q'.trim()),
-              ),
-          ],
         ),
         if (results.isNotEmpty)
           Wrap(

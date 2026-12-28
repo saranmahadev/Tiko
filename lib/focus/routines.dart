@@ -70,7 +70,12 @@ class _NewRoutineState extends State<NewRoutine> {
   String _steps = '';
 
   @override
-  Widget build(BuildContext context) => Screen(
+  Widget build(BuildContext context) => Guard(
+    dirty: () => '$_name$_steps'.trim().isNotEmpty,
+    child: _screen(context),
+  );
+
+  Widget _screen(BuildContext context) => Screen(
     title: 'New routine',
     footer: FilledButton(
       onPressed: () {
@@ -82,7 +87,10 @@ class _NewRoutineState extends State<NewRoutine> {
               return m == null ? (line.title, 2) : (m[1]!, int.parse(m[2]!));
             }(),
         ];
-        if (_name.trim().isEmpty || steps.isEmpty) return;
+        if (_name.trim().isEmpty || steps.isEmpty) {
+          say(context, 'Give it a name and at least one step.');
+          return;
+        }
         Life(widget.deps.store).addRoutine(_name.trim(), steps);
         Navigator.pop(context);
       },

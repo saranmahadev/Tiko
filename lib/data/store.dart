@@ -42,7 +42,10 @@ class Store extends ChangeNotifier {
   String? get undoLabel => _undo.isEmpty ? null : _undo.last.$1;
 
   /// Identifies the last step, so a message undoes only its own.
-  Object? get undoToken => _undo.isEmpty ? null : _undo.last.$2;
+  Object? get undoToken => _unchanged || _undo.isEmpty ? null : _undo.last.$2;
+
+  /// Whether the last step turned out to change nothing.
+  bool _unchanged = false;
 
   /// Redraws when something outside the data changed, such as the date.
   void touch() => notifyListeners();
@@ -60,6 +63,7 @@ class Store extends ChangeNotifier {
     } finally {
       _open = null;
     }
+    _unchanged = before.isEmpty;
     if (before.isNotEmpty) {
       _undo.add((label, before));
       if (_undo.length > 50) _undo.removeAt(0);
@@ -100,6 +104,7 @@ class Store extends ChangeNotifier {
   String? undo() {
     if (_undo.isEmpty) return null;
     final (label, before) = _undo.removeLast();
+    _unchanged = false;
     db.batch(() => _restore(before));
     notifyListeners();
     onStep?.call('Undo');

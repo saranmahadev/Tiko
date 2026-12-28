@@ -77,11 +77,17 @@ class _NewHabitState extends State<NewHabit> {
   int _perWeek = 7;
 
   @override
-  Widget build(BuildContext context) => Screen(
+  Widget build(BuildContext context) =>
+      Guard(dirty: () => _name.trim().isNotEmpty, child: _screen(context));
+
+  Widget _screen(BuildContext context) => Screen(
     title: 'New habit',
     footer: FilledButton(
       onPressed: () {
-        if (_name.trim().isEmpty) return;
+        if (_name.trim().isEmpty) {
+          say(context, 'Give it a name first.');
+          return;
+        }
         Life(widget.deps.store).addHabit(
           _name.trim(),
           measure: _measure,

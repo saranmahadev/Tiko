@@ -30,6 +30,7 @@ class Draft {
     this.done = false,
     this.child = false,
     this.planned,
+    this.someday = false,
   });
 
   final String title;
@@ -41,6 +42,7 @@ class Draft {
   /// The deadline, and the day it is planned for.
   final DateTime? date;
   final DateTime? planned;
+  final bool someday;
   final bool done;
 
   /// A subtask of the draft above it.
@@ -335,7 +337,11 @@ List<Draft> _json(Object? data) {
     };
     final live = [
       for (final t in tasks)
-        if (t is Map && t['title'] is String && t['deletedAt'] == null) t,
+        if (t is Map &&
+            t['title'] is String &&
+            t['deletedAt'] == null &&
+            t['status'] != 'dropped')
+          t,
     ];
     Draft draft(Map<dynamic, dynamic> t, bool child) => Draft(
       title: t['title'] as String,
@@ -346,6 +352,7 @@ List<Draft> _json(Object? data) {
       date: _date(t['deadline'] is String ? t['deadline'] as String : ''),
       planned: _date(t['planned'] is String ? t['planned'] as String : ''),
       done: t['status'] == 'done',
+      someday: t['someday'] == true,
       child: child,
     );
     return [
@@ -409,6 +416,7 @@ void applyImport(Planner p, List<Draft> drafts) => p.store.change('Import', () {
       'priority': d.priority == 0 ? null : d.priority,
       'deadline': d.date == null ? null : dayKey(d.date!),
       'planned': d.planned == null ? null : dayKey(d.planned!),
+      if (d.someday) 'someday': true,
       if (d.done) 'status': 'done',
       if (d.done) 'completedAt': p.now.millisecondsSinceEpoch,
     });

@@ -118,13 +118,25 @@ class _TaskFormState extends State<TaskForm> {
     );
   }
 
-  bool get _dirty => _changes.entries.any((e) {
-    final old = e.key == 'tags' ? _old.tags.join(', ') : _old.doc[e.key];
-    return jsonEncode(e.value) != jsonEncode(old);
-  });
+  /// Unset, off and empty all mean the same.
+  static Object? _plain(Object? v) => switch (v) {
+    false || '' || [] => null,
+    Map(isEmpty: true) => null,
+    _ => v,
+  };
+
+  /// Only what differs from the task as it was.
+  Map<String, dynamic> get _changed => {
+    for (final MapEntry(:key, :value) in _changes.entries)
+      if (jsonEncode(_plain(value)) !=
+          jsonEncode(
+            _plain(key == 'tags' ? _old.tags.join(', ') : _old.doc[key]),
+          ))
+        key: value,
+  };
 
   Future<void> _save() async {
-    final changes = {..._changes};
+    final changes = _changed;
     final tags = changes['tags'];
     if (tags is String) {
       changes['tags'] = [
@@ -170,7 +182,7 @@ class _TaskFormState extends State<TaskForm> {
     final repeat = _value('repeat') as Map?;
     final reminders = (_value('reminders') as List? ?? const []);
     return Guard(
-      dirty: () => _dirty,
+      dirty: () => _changed.isNotEmpty,
       child: _form(context, planner, projects, repeat, reminders),
     );
   }

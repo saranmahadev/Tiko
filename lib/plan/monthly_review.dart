@@ -22,7 +22,14 @@ class _MonthlyReviewState extends State<MonthlyReview> {
       widget.deps.store.get('review', _id)?['text'] as String? ?? '';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Guard(
+    dirty: () =>
+        _note.trim() !=
+        (widget.deps.store.get('review', _id)?['text'] as String? ?? ''),
+    child: _screen(context),
+  );
+
+  Widget _screen(BuildContext context) {
     final day = _planner.day;
     bool inMonth(DateTime? d) =>
         d != null && d.year == day.year && d.month == day.month;

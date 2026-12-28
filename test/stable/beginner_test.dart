@@ -358,4 +358,77 @@ void main() {
     expect(text('Tomorrow job'), findsOneWidget);
     expect(dayKey(p.day), '2026-12-29');
   });
+
+  testWidgets('STB-13 a step that changed nothing offers no undo', (t) async {
+    p.add('Keep me', {'planned': '2026-12-28'});
+    await h.start(t);
+    await tapAndSettle(t, key('tab-Plan'));
+    await tapAndSettle(t, key('plan-morning'));
+    await tapAndSettle(t, text('Start the day'));
+    expect(text('Day planned'), findsOneWidget);
+    expect(text('Undo'), findsNothing);
+  });
+
+  testWidgets('STB-6 looking at a task is not editing it', (t) async {
+    p.add('Look', {'planned': '2026-12-28'});
+    await h.start(t);
+    await tapAndSettle(t, text('Look'));
+    await tapAndSettle(t, key('edit'));
+    await tapAndSettle(t, text('In the evening'));
+    await tapAndSettle(t, text('In the evening'));
+    await t.scrollUntilVisible(
+      text('Reminders'),
+      200,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
+    await tapAndSettle(t, text('Reminders'));
+    await back(t);
+    await back(t);
+    expect(text('Discard what you typed?'), findsNothing);
+    expect(key('edit'), findsOneWidget);
+  });
+
+  testWidgets('STB-6 journal and new habit ask before losing text', (t) async {
+    await h.start(t);
+    await tapAndSettle(t, key('tab-More'));
+    await tapAndSettle(t, key('journal'));
+    await t.enterText(key('entry'), 'A long day');
+    await back(t);
+    expect(text('Discard what you typed?'), findsOneWidget);
+    await tapAndSettle(t, text('Discard'));
+    await tapAndSettle(t, key('habits'));
+    await tapAndSettle(t, text('New habit'));
+    await tapAndSettle(t, find.text('Save habit'));
+    expect(text('Give it a name first.'), findsOneWidget);
+  });
+
+  testWidgets('STB-5 the focus timer rings away from its screen', (t) async {
+    p.add('Essay', {'planned': '2026-12-28'});
+    await h.start(t);
+    await tapAndSettle(t, text('Essay'));
+    await tapAndSettle(t, key('focus'));
+    await tapAndSettle(t, key('start'));
+    expect(h.device.scheduled.single.at, DateTime(2026, 12, 28, 9, 55));
+    await back(t);
+    await back(t);
+    expect(text('A focus timer is running'), findsOneWidget);
+    await tapAndSettle(t, text('A focus timer is running'));
+    await tapAndSettle(t, key('stop'));
+    expect(h.device.scheduled, isEmpty);
+  });
+
+  test('STB-4 a JSON import keeps parked and leaves dropped', () {
+    p.add('Parked', {'someday': true});
+    p.add('Gone', {'status': 'dropped'});
+    final back = parseImport(exportAs(p, Format.json));
+    expect(back.map((d) => (d.title, d.someday)), [('Parked', true)]);
+  });
+
+  testWidgets('STB-16 samples do not trigger an offer', (t) async {
+    await h.start(t, onboarded: false);
+    await tapAndSettle(t, text('Get started'));
+    await tapAndSettle(t, key('samples'));
+    await tapAndSettle(t, text('Continue'));
+    expect(key('offer-summary-yes'), findsNothing);
+  });
 }

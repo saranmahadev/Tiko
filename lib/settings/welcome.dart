@@ -87,7 +87,14 @@ class _WelcomeState extends State<Welcome> {
 }
 
 void _addSamples(Planner p) => p.store.change('Sample tasks', () {
-  p.add('Tick me off to try it', {'planned': dayKey(p.day), 'estimate': 5});
-  p.add('Swipe me to move me to tomorrow', {'planned': dayKey(p.day)});
-  p.add('Sort me in the inbox');
+  p.add('Tick me off to try it', {
+    'sample': true,
+    'planned': dayKey(p.day),
+    'estimate': 5,
+  });
+  p.add('Swipe me to move me to tomorrow', {
+    'sample': true,
+    'planned': dayKey(p.day),
+  });
+  p.add('Sort me in the inbox', {'sample': true});
 });

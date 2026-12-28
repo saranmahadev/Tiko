@@ -21,20 +21,22 @@ void undoBar(BuildContext context, Deps deps, String message) {
       SnackBar(
         content: Text(message),
         persist: false,
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            if (identical(deps.store.undoToken, token)) {
-              deps.store.undo();
-              return;
-            }
-            messenger.showSnackBar(
-              const SnackBar(
-                content: Text('Not undone: other things changed since.'),
+        action: token == null
+            ? null
+            : SnackBarAction(
+                label: 'Undo',
+                onPressed: () {
+                  if (identical(deps.store.undoToken, token)) {
+                    deps.store.undo();
+                    return;
+                  }
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Not undone: other things changed since.'),
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        ),
       ),
     );
 }
@@ -142,7 +144,11 @@ class Screen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title), actions: actions),
+    appBar: AppBar(
+      // Shrinks a long title rather than cutting it off.
+      title: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
+      actions: actions,
+    ),
     body: ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
       children: children,

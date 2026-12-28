@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../focus/focus_screen.dart';
 import '../own/data_screen.dart';
 import '../app/deps.dart';
 import '../dates/fresh_start.dart';
@@ -19,7 +20,10 @@ class TodayScreen extends StatelessWidget {
   /// One gentle offer at a time: a daily summary, then a backup.
   List<Widget> _offers(BuildContext context) {
     final store = deps.store;
-    final count = deps.planner.tasks().length;
+    final count = deps.planner
+        .tasks()
+        .where((t) => t.doc['sample'] != true)
+        .length;
     final now = store.clock().millisecondsSinceEpoch;
     const month = 30 * 24 * 60 * 60 * 1000;
     bool old(String key) =>
@@ -128,7 +132,17 @@ class TodayScreen extends StatelessWidget {
               '${minutes(free)} free',
             ),
           ),
-        ..._offers(context),
+        if ((deps.store.setting('focus') ?? '').isNotEmpty)
+          Panel(
+            onTap: () => push(
+              context,
+              FocusScreen(
+                deps: deps,
+                taskId: deps.store.setting('focus')!.split('|').first,
+              ),
+            ),
+            child: const Text('A focus timer is running'),
+          ),
         if (earlier.isNotEmpty) ...[
           Panel(
             key: const Key('fresh-start'),
@@ -171,6 +185,7 @@ class TodayScreen extends StatelessWidget {
         TaskReorder(deps, evening),
         if (done.isNotEmpty) Section('Done', trailing: '${done.length}'),
         for (final t in done) TaskRow(deps, t),
+        ..._offers(context),
       ],
     );
   });

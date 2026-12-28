@@ -23,7 +23,14 @@ class _ShutdownState extends State<Shutdown> {
   late int? _mood = _planner.journal(_planner.day)?['mood'] as int?;
 
   @override
-  Widget build(BuildContext context) => Watch(widget.deps, (context) {
+  Widget build(BuildContext context) => Guard(
+    dirty: () =>
+        _line.trim() !=
+        (_planner.journal(_planner.day)?['text'] as String? ?? ''),
+    child: _screen(context),
+  );
+
+  Widget _screen(BuildContext context) => Watch(widget.deps, (context) {
     final open = [
       ..._planner.today(evening: false),
       ..._planner.today(evening: true),
