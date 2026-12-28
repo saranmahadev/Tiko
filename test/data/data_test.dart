@@ -74,7 +74,10 @@ void main() {
       '"List Name","Title","Content","Due Date","Priority","Status","Tags"\n'
       '"Work","Ship","notes","2027-01-02T00:00:00+0000","5","2","a, b"\n',
     ).single;
-    expect((tick.list, tick.title, tick.priority, tick.done), ('Work', 'Ship', 1, true));
+    expect(
+      (tick.list, tick.title, tick.priority, tick.done),
+      ('Work', 'Ship', 1, true),
+    );
     expect(tick.tags, ['a', 'b']);
 
     final msTodo = parseImport(
@@ -124,19 +127,27 @@ void main() {
     expect(find.text('Hidden'), findsNothing);
     expect(await t.runAsync(() => lock.check('0000')), isFalse);
     await t.enterText(key('pin'), '2468');
-    await t.runAsync(
-      () async {
-        await t.tap(key('unlock'));
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-      },
-    );
+    await t.runAsync(() async {
+      await t.tap(key('unlock'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
     await t.pumpAndSettle();
     expect(find.text('Hidden'), findsOneWidget);
 
     // Back after more than a minute away, it locks again.
-    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    void to(List<AppLifecycleState> states) =>
+        states.forEach(t.binding.handleAppLifecycleStateChanged);
+    to([
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
     h.now = h.now.add(const Duration(minutes: 5));
-    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    to([
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
     await t.pumpAndSettle();
     expect(find.text('Enter your PIN'), findsOneWidget);
   });

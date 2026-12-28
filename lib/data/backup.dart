@@ -1,0 +1,107 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:cryptography/cryptography.dart';
+
+import 'secret.dart';
+import 'store.dart';
+
+/// The file is not a backup this app can read with that passphrase.
+class BackupError implements Exception {
+  const BackupError(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// The app lock belongs to the phone, not to the records.
+bool deviceOnly(String kind, String id) =>
+    kind == 'setting' && id.startsWith('lock.');
+
+final _cipher = AesGcm.with256bits();
+
+/// Everything, as one map of kind to documents.
+Map<String, List<Doc>> everything(Store store) => {
+  for (final kind in store.kinds)
+    kind: [
+      for (final doc in store.all(kind))
+        if (!deviceOnly(kind, doc['id'] as String)) doc,
+    ],
+};
+
+Future<Uint8List> makeBackup(
+  Store store,
+  String passphrase, {
+  required int rounds,
+}) async {
+  final salt = randomSalt();
+  final box = await _cipher.encrypt(
+    utf8.encode(jsonEncode(everything(store))),
+    secretKey: await deriveKey(passphrase, salt, rounds),
+  );
+  return utf8.encode(
+    jsonEncode({
+      'tiko': 1,
+      'rounds': rounds,
+      'salt': base64Encode(salt),
+      'data': base64Encode(box.concatenation()),
+    }),
+  );
+}
+
+/// Replaces all records with the backup's. Changes nothing if it fails.
+Future<void> restoreBackup(
+  Store store,
+  List<int> file,
+  String passphrase,
+) async {
+  final Map<String, List<Doc>> next;
+  try {
+    final head = jsonDecode(utf8.decode(file)) as Map<String, dynamic>;
+    if (head['tiko'] != 1) {
+      throw const BackupError('Not a Tiko backup, or from a newer Tiko.');
+    }
+    final rounds = head['rounds'] as int;
+    // A crafted file must not keep the phone busy for hours.
+    if (rounds < 1 || rounds > 2000000) {
+      throw const BackupError('Not a Tiko backup.');
+    }
+    final box = SecretBox.fromConcatenation(
+      base64Decode(head['data'] as String),
+      nonceLength: _cipher.nonceLength,
+      macLength: _cipher.macAlgorithm.macLength,
+    );
+    final clear = await _cipher.decrypt(
+      box,
+      secretKey: await deriveKey(
+        passphrase,
+        base64Decode(head['salt'] as String),
+        rounds,
+      ),
+    );
+    final data = jsonDecode(utf8.decode(clear)) as Map<String, dynamic>;
+    next = {
+      for (final MapEntry(:key, :value) in data.entries)
+        key: [
+          for (final d in value as List) Map<String, dynamic>.from(d as Map),
+        ],
+    };
+  } on BackupError {
+    rethrow;
+  } on SecretBoxAuthenticationError {
+    throw const BackupError('Wrong passphrase, or the file is damaged.');
+  } catch (_) {
+    throw const BackupError('Not a Tiko backup.');
+  }
+  // This phone's lock stays.
+  final keep = [
+    for (final doc in store.all('setting'))
+      if (deviceOnly('setting', doc['id'] as String)) doc,
+  ];
+  store.replaceAll({
+    ...next,
+    'setting': [...?next['setting'], ...keep],
+  });
+}

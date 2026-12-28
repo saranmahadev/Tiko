@@ -6,6 +6,8 @@ import '../focus/habits.dart';
 import '../focus/journal.dart';
 import '../focus/routines.dart';
 import '../insight/insight_screens.dart';
+import '../own/data_screen.dart';
+import '../own/lock_settings.dart';
 import '../ui/common.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -46,6 +48,14 @@ class MoreScreen extends StatelessWidget {
           Icons.calendar_today,
           YearReview(deps: deps),
         ),
+        const Section('Yours'),
+        link(
+          'data',
+          'Your data',
+          Icons.folder_outlined,
+          DataScreen(deps: deps),
+        ),
+        link('lock', 'App lock', Icons.lock_outline, LockSettings(deps: deps)),
       ],
     );
   });
