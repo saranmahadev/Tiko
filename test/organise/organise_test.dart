@@ -154,10 +154,12 @@ void main() {
     p.updateProject(old.id, {'archived': true});
     await h.start(t);
     await tapAndSettle(t, find_('tab-Lists'));
-    await tapAndSettle(t, find.text('Archived projects'));
-    await tapAndSettle(t, find.text('Bring back'));
+    await tapAndSettle(t, text_('Archived projects'));
+    await tapAndSettle(t, text_('Bring back'));
     expect(p.projects().single.name, 'Old flat');
   });
 }
 
 Finder find_(String key) => find.byKey(Key(key));
+
+Finder text_(String text) => find.text(text);

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -116,5 +118,16 @@ void main() {
     await h.start(t);
     expect(find.text('New task'), findsOneWidget);
     expect(find.text('Read this article'), findsOneWidget);
+  });
+
+  test('AND-8 releases are signed, checked in CI and ask little', () {
+    String read(String path) => File(path).readAsStringSync();
+    expect(read('android/app/build.gradle.kts'), contains('key.properties'));
+    expect(read('.gitignore'), contains('android/key.properties'));
+    for (final workflow in ['ci', 'release']) {
+      final yaml = read('.github/workflows/$workflow.yml');
+      expect(yaml, contains('tool/check_manifest.dart'));
+      expect(yaml, contains('scripts/check_apk_permissions.sh'));
+    }
   });
 }
