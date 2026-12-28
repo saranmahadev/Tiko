@@ -13,6 +13,10 @@ From a walkthrough as a first-time user.
 - Destructive single taps removed; turning the PIN off asks for it; Undo only undoes what it names.
 - No overflow on small phones with large text, plainer wording, a shorter Simple mode.
 - One-time offers of a daily summary and a monthly backup.
+- A step that changed nothing no longer offers to undo an earlier one.
+- The focus timer rings even when its screen is closed.
+- Journal, reviews, new habits and routines no longer lose typed text.
+- Fixed a crash when no app on the phone could open or save files.
 
 ## 0.14.0 Sound and haptics
 Ten original sounds and a touch pattern for every cue: add, done, day clear, delete, undo, drag and drop, snooze, focus start and finish, errors. Each can be turned off; sounds are muted in quiet hours and when the phone is silent.
