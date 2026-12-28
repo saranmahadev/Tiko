@@ -1,6 +1,6 @@
 # Tiko UI design
 
-Screens: <https://claude.ai/artifact/S5rs3SAhWRTk4HYFG5xqwr> (private to the owner unless shared). Theme tokens for Flutter: `tiko_theme.dart`.
+Screens: <https://claude.ai/artifact/S5rs3SAhWRTk4HYFG5xqwr> (private to the owner unless shared). Theme tokens for Flutter: `lib/design/theme.dart`.
 
 ## Entry: guided, not parsed
 
@@ -53,7 +53,7 @@ Lists scroll in the app; the mockups show the first screenful. Bundle Manrope as
 
 ## Screen inventory
 
-Feature IDs refer to `../FEATURES.md`.
+Feature IDs refer to `00-product.md`.
 
 ### Foundations
 

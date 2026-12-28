@@ -1,0 +1,30 @@
+// For build machines that Maven Central rate-limits (HTTP 429). Not part of the
+// app build: copy to ~/.gradle/init.d/ to read Central through Google's mirror.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+def useMirror = { repositories ->
+    repositories.all { repository ->
+        if (repository instanceof MavenArtifactRepository) {
+            def url = repository.url.toString()
+            if (url.startsWith('https://repo.maven.apache.org') || url.startsWith('https://repo1.maven.org')) {
+                repository.url = mirror
+            }
+        }
+    }
+}
+
+beforeSettings { settings ->
+    // First in the list, so the plugin portal is not asked for Central artifacts.
+    settings.pluginManagement.repositories {
+        maven { url = mirror }
+        google()
+        gradlePluginPortal()
+    }
+    useMirror(settings.pluginManagement.repositories)
+    useMirror(settings.dependencyResolutionManagement.repositories)
+}
+
+allprojects {
+    useMirror(buildscript.repositories)
+    useMirror(repositories)
+}
