@@ -5,6 +5,7 @@ import 'package:tiko/app/deps.dart';
 import 'package:tiko/app/tiko_app.dart';
 import 'package:tiko/data/db.dart';
 import 'package:tiko/data/store.dart';
+import 'package:tiko/data/vault.dart';
 
 import 'fake_device.dart';
 
@@ -23,7 +24,10 @@ class Harness {
   final device = FakeDevice();
   late final SqliteDb db;
   late final Store store;
-  late final Deps deps;
+  late Deps deps;
+
+  void useSnapshots(Snapshots s) =>
+      deps = Deps(store: store, device: device, pinRounds: 10, snapshots: s);
 
   Future<void> start(WidgetTester tester, {bool onboarded = true}) async {
     WidgetController.hitTestWarningShouldBeFatal = true;
