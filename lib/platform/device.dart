@@ -30,6 +30,9 @@ abstract class Device {
 
   /// The chosen file's content, or null if they cancel.
   Future<Uint8List?> openFile();
+
+  /// The chosen file's name and content, or null if they cancel.
+  Future<(String, Uint8List)?> pickFile();
   Future<bool> requestNotifications();
 
   /// Replaces whatever was scheduled before.
@@ -66,6 +69,12 @@ class AndroidDevice implements Device {
   @override
   Future<bool> saveFile(String name, Uint8List bytes) =>
       _yes('saveFile', {'name': name, 'bytes': bytes});
+  @override
+  Future<(String, Uint8List)?> pickFile() async {
+    final m = await _channel.invokeMapMethod<String, Object?>('pickFile');
+    return m == null ? null : (m['name'] as String, m['bytes'] as Uint8List);
+  }
+
   @override
   Future<Uint8List?> openFile() => _channel.invokeMethod<Uint8List>('openFile');
   @override

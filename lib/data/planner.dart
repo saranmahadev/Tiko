@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../domain/capacity.dart';
 import '../domain/day.dart';
 import '../domain/insight.dart';
@@ -468,6 +470,9 @@ class Planner {
       for (final h in history(t.id)) {
         store.remove('history', h['id'] as String);
       }
+      for (final (id, _, _) in attachments(t.id)) {
+        store.remove('file', id);
+      }
       store.remove('task', t.id);
     }
   });
@@ -509,6 +514,39 @@ class Planner {
     if (space.isEmpty) return true;
     final own = project(t.projectId)?.space ?? '';
     return own.isEmpty || own == space;
+  }
+
+  static const maxAttachment = 10 * 1024 * 1024;
+
+  String attach(String taskId, String name, Uint8List data) {
+    if (data.length > maxAttachment) {
+      throw ArgumentError('Attachments can be up to 10 MB.');
+    }
+    final id = store.newId();
+    store.change('Attach file', () {
+      store.db.putBlob(id, data);
+      store.put('file', {
+        'id': id,
+        'taskId': taskId,
+        'name': name,
+        'size': data.length,
+      });
+    });
+    return id;
+  }
+
+  /// (id, name, size).
+  List<(String, String, int)> attachments(String taskId) => [
+    for (final f in store.all('file'))
+      if (f['taskId'] == taskId)
+        (f['id'] as String, f['name'] as String, f['size'] as int),
+  ];
+
+  /// Bytes nothing refers to any more. Run at start, when undo is empty.
+  void dropOrphans() {
+    for (final id in store.db.blobIds()) {
+      if (store.get('file', id) == null) store.db.removeBlob(id);
+    }
   }
 
   double factorFor(Task t) => factorOf(t, tasks().toList());

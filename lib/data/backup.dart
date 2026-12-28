@@ -38,7 +38,15 @@ Future<Uint8List> makeBackup(
 }) async {
   final salt = randomSalt();
   final box = await _cipher.encrypt(
-    utf8.encode(jsonEncode(everything(store))),
+    utf8.encode(
+      jsonEncode({
+        ...everything(store),
+        'blob': [
+          for (final id in store.db.blobIds())
+            {'id': id, 'data': base64Encode(store.db.blob(id)!)},
+        ],
+      }),
+    ),
     secretKey: await deriveKey(passphrase, salt, rounds),
   );
   return utf8.encode(
@@ -58,6 +66,7 @@ Future<void> restoreBackup(
   String passphrase,
 ) async {
   final Map<String, List<Doc>> next;
+  final blobs = <String, Uint8List>{};
   try {
     final head = jsonDecode(utf8.decode(file)) as Map<String, dynamic>;
     if (head['tiko'] != 1) {
@@ -88,6 +97,9 @@ Future<void> restoreBackup(
           for (final d in value as List) Map<String, dynamic>.from(d as Map),
         ],
     };
+    for (final b in next.remove('blob') ?? const <Doc>[]) {
+      blobs[b['id'] as String] = base64Decode(b['data'] as String);
+    }
   } on BackupError {
     rethrow;
   } on SecretBoxAuthenticationError {
@@ -103,5 +115,5 @@ Future<void> restoreBackup(
   store.replaceAll({
     ...next,
     'setting': [...?next['setting'], ...keep],
-  });
+  }, blobs: blobs);
 }

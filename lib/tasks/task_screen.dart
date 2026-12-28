@@ -174,6 +174,40 @@ class TaskScreen extends StatelessWidget {
                 ),
             ],
           ),
+        const Section('Files'),
+        for (final (fid, name, size) in planner.attachments(id))
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.attach_file),
+            title: Text(name),
+            subtitle: Text('${(size / 1024).ceil()} KB · tap to save a copy'),
+            onTap: () async {
+              final data = deps.store.db.blob(fid);
+              if (data != null) await deps.device.saveFile(name, data);
+            },
+            trailing: IconButton(
+              tooltip: 'Remove $name',
+              icon: const Icon(Icons.close),
+              onPressed: () {
+                deps.store.remove('file', fid);
+                undoBar(context, deps, 'File removed');
+              },
+            ),
+          ),
+        TextButton.icon(
+          onPressed: () async {
+            final picked = await deps.device.pickFile();
+            if (picked == null || !context.mounted) return;
+            if (picked.$2.length > Planner.maxAttachment) {
+              say(context, 'Attachments can be up to 10 MB.');
+              return;
+            }
+            planner.attach(id, picked.$1, picked.$2);
+          },
+          icon: const Icon(Icons.attach_file),
+          label: const Text('Attach a file'),
+        ),
+
         const Section('Snooze'),
         Wrap(
           spacing: 8,

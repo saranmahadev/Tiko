@@ -2,7 +2,7 @@ name: tiko
 description: "Offline-first personal task manager."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 0.12.0+12
+version: 0.13.0+13
 
 environment:
   sdk: ^3.14.4
@@ -33,6 +33,11 @@ hooks:
 flutter:
   uses-material-design: true
   fonts:
+    - family: OpenDyslexic
+      fonts:
+        - asset: assets/fonts/opendyslexic-400.ttf
+        - asset: assets/fonts/opendyslexic-700.ttf
+          weight: 700
     - family: Manrope
       fonts:
         - asset: assets/fonts/manrope-500.ttf

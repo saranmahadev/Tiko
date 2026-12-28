@@ -106,9 +106,13 @@ class Store extends ChangeNotifier {
   }
 
   /// Replaces everything, for restore and delete-everything.
-  void replaceAll(Map<String, List<Doc>> next) {
+  void replaceAll(
+    Map<String, List<Doc>> next, {
+    Map<String, Uint8List> blobs = const {},
+  }) {
     db.batch(() {
       db.clear();
+      blobs.forEach(db.putBlob);
       _docs.clear();
       for (final MapEntry(key: kind, value: docs) in next.entries) {
         for (final doc in docs) {

@@ -19,6 +19,7 @@ ThemeData tikoTheme(
   bool highContrast = false,
   bool compact = false,
   bool still = false,
+  String font = 'Manrope',
 }) {
   final dark = brightness == Brightness.dark;
   final fg = dark ? TikoColors.pureWhite : TikoColors.inkBlack;
@@ -52,7 +53,7 @@ ThemeData tikoTheme(
   );
 
   TextStyle style(double size, FontWeight weight, [Color? color]) => TextStyle(
-    fontFamily: 'Manrope',
+    fontFamily: font,
     fontSize: size,
     fontWeight: weight,
     color: color ?? fg,
@@ -73,7 +74,7 @@ ThemeData tikoTheme(
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: bg,
-    fontFamily: 'Manrope',
+    fontFamily: font,
     dividerColor: divider,
     visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,

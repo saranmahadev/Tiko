@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
+import '../data/keys.dart';
 import '../domain/day.dart';
 import '../domain/insight.dart';
 import '../domain/task.dart';
@@ -265,20 +266,19 @@ class TaskRow extends StatelessWidget {
     final planner = deps.planner;
     final meta = taskMeta(task, planner.day, showDay: showDay);
     final blocked = !task.closed && !planner.available(task);
+    final right = deps.store.setting('swipe.right') ?? 'today';
+    final left = deps.store.setting('swipe.left') ?? 'tomorrow';
     return Dismissible(
       key: ValueKey('row-${task.id}'),
-      background: const _Swipe('Plan today', Alignment.centerLeft),
-      secondaryBackground: const _Swipe('Tomorrow', Alignment.centerRight),
+      background: _Swipe(swipeActions[right]!, Alignment.centerLeft),
+      secondaryBackground: _Swipe(swipeActions[left]!, Alignment.centerRight),
       confirmDismiss: (direction) async {
-        final d = direction == DismissDirection.startToEnd
-            ? planner.day
-            : addDays(planner.day, 1);
-        planner.update(task.id, {
-          'planned': dayKey(d),
-          'loose': null,
-          'someday': null,
-        }, 'Plan');
-        undoBar(context, deps, 'Planned ${shortDay(d, planner.day)}');
+        swipe(
+          context,
+          deps,
+          task,
+          direction == DismissDirection.startToEnd ? right : left,
+        );
         return false;
       },
       child: ListTile(
@@ -320,6 +320,37 @@ class TaskRow extends StatelessWidget {
         onTap: () => push(context, TaskScreen(deps: deps, id: task.id)),
       ),
     );
+  }
+}
+
+/// What a swipe was set to do.
+void swipe(BuildContext context, Deps deps, Task task, String action) {
+  final planner = deps.planner;
+  DateTime? move;
+  switch (action) {
+    case 'today':
+      move = planner.day;
+    case 'tomorrow':
+      move = addDays(planner.day, 1);
+    case 'snooze':
+      move = addDays(planner.day, 8 - planner.day.weekday);
+    case 'done':
+      planner.complete(task.id, done: !task.done);
+      undoBar(context, deps, 'Done: ${task.title}');
+    case 'delete':
+      planner.delete(task.id);
+      undoBar(context, deps, 'Moved to trash');
+    case 'someday':
+      planner.update(task.id, {'someday': true, 'planned': null}, 'Park');
+      undoBar(context, deps, 'Parked in Someday');
+  }
+  if (move != null) {
+    planner.update(task.id, {
+      'planned': dayKey(move),
+      'loose': null,
+      'someday': null,
+    }, 'Plan');
+    undoBar(context, deps, 'Planned ${shortDay(move, planner.day)}');
   }
 }
 

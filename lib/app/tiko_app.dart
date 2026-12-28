@@ -28,8 +28,14 @@ class _TikoAppState extends State<TikoApp> {
   void initState() {
     super.initState();
     deps.store.addListener(_sync.run);
+    deps.snapshots?.takeIfDue();
     // The day may have changed while the app was away.
-    _lifecycle = AppLifecycleListener(onResume: _sync.run);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _sync.run();
+        deps.snapshots?.takeIfDue();
+      },
+    );
     _sync.run();
   }
 
@@ -46,8 +52,16 @@ class _TikoAppState extends State<TikoApp> {
     final contrast = store.setting('contrast') == 'yes';
     final compact = store.setting('compact') == 'yes';
     final still = store.setting('motion') == 'yes';
-    ThemeData theme(Brightness b, bool high) =>
-        tikoTheme(b, highContrast: high, compact: compact, still: still);
+    final font = store.setting('font') == 'dyslexic'
+        ? 'OpenDyslexic'
+        : 'Manrope';
+    ThemeData theme(Brightness b, bool high) => tikoTheme(
+      b,
+      highContrast: high,
+      compact: compact,
+      still: still,
+      font: font,
+    );
     return MaterialApp(
       title: 'Tiko',
       debugShowCheckedModeBanner: false,

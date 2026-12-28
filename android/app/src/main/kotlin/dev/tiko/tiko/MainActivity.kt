@@ -19,6 +19,7 @@ private const val OPEN = 42
 private const val NOTIFY = 43
 const val EXTRA_OPEN = "open"
 private const val MAX_BYTES = 20 * 1024 * 1024
+private const val PICK = 44
 private const val MAX_SHARED = 500
 
 class MainActivity : FlutterActivity() {
@@ -96,6 +97,8 @@ class MainActivity : FlutterActivity() {
                     )
                     "openFile" ->
                         pick(result, Intent(Intent.ACTION_OPEN_DOCUMENT), OPEN, null)
+                    "pickFile" ->
+                        pick(result, Intent(Intent.ACTION_OPEN_DOCUMENT), PICK, null)
                     "takeLaunchAction" -> {
                         result.success(launchAction)
                         launchAction = null
@@ -129,6 +132,14 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    private fun nameOf(uri: android.net.Uri): String {
+        val columns = arrayOf(android.provider.OpenableColumns.DISPLAY_NAME)
+        contentResolver.query(uri, columns, null, null, null)?.use {
+            if (it.moveToFirst()) return it.getString(0) ?: "file"
+        }
+        return "file"
+    }
+
     /** What a shortcut, widget, tile or another app's share asked for. */
     private fun actionOf(intent: Intent?): String? {
         if (intent == null) return null
@@ -158,7 +169,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode != SAVE && requestCode != OPEN) {
+        if (requestCode != SAVE && requestCode != OPEN && requestCode != PICK) {
             super.onActivityResult(requestCode, resultCode, data)
             return
         }
@@ -185,7 +196,13 @@ class MainActivity : FlutterActivity() {
                         out.write(buffer, 0, n)
                         require(out.size() <= MAX_BYTES) { "too large" }
                     }
-                    result.success(out.toByteArray())
+                    if (requestCode == PICK) {
+                        result.success(
+                            mapOf("name" to nameOf(uri), "bytes" to out.toByteArray()),
+                        )
+                    } else {
+                        result.success(out.toByteArray())
+                    }
                 }
             }
         } catch (e: Exception) {

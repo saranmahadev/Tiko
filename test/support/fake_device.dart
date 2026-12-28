@@ -13,6 +13,9 @@ class FakeDevice implements Device {
   bool biometrics = false;
   bool accept = true;
 
+  (String, Uint8List)? attachment;
+  @override
+  Future<(String, Uint8List)?> pickFile() async => attachment;
   bool ambientOn = false;
   @override
   Future<void> ambient(bool on) async => ambientOn = on;

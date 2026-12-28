@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/deps.dart';
 import '../data/backup.dart';
 import '../data/transfer.dart';
+import '../data/vault.dart';
 import '../ui/common.dart';
 
 /// Backup, export, import and delete.
@@ -65,6 +66,13 @@ class DataScreen extends StatelessWidget {
         subtitle: 'Replaces what is here',
         onTap: () => _restore(context),
       ),
+      if (deps.snapshots case final snapshots?) ...[
+        Link(
+          'Daily snapshots',
+          subtitle: 'The last seven days, kept on this phone only',
+          onTap: () => push(context, SnapshotList(snapshots: snapshots)),
+        ),
+      ],
       const Section('Export'),
       for (final f in Format.values)
         Link(
@@ -91,6 +99,7 @@ class DataScreen extends StatelessWidget {
           final word = await askText(context, 'Type DELETE to erase all data');
           if (word != 'DELETE') return;
           deps.store.replaceAll({});
+          await deps.snapshots?.clear();
           await deps.device.setSecure(false);
           if (context.mounted) {
             Navigator.of(context).popUntil((r) => r.isFirst);
@@ -126,6 +135,40 @@ class ImportPreview extends StatelessWidget {
           subtitle: Text(d.list.isEmpty ? 'Inbox' : d.list),
         ),
       if (drafts.length > 100) Empty('and ${drafts.length - 100} more'),
+    ],
+  );
+}
+
+class SnapshotList extends StatelessWidget {
+  const SnapshotList({super.key, required this.snapshots});
+
+  final Snapshots snapshots;
+
+  @override
+  Widget build(BuildContext context) => Screen(
+    title: 'Daily snapshots',
+    children: [
+      const Text(
+        'Restoring replaces what is here with that day. Uninstalling Tiko '
+        'removes snapshots, so also save a backup.',
+      ),
+      FutureBuilder<List<String>>(
+        future: snapshots.list(),
+        builder: (context, found) => Column(
+          children: [
+            if (found.data?.isEmpty ?? false) const Empty('None yet.'),
+            for (final name in found.data ?? const <String>[])
+              Link(
+                name.replaceAll(RegExp(r'snapshot-|\.tiko'), ''),
+                value: 'Restore',
+                onTap: () async {
+                  await snapshots.restore(name);
+                  if (context.mounted) say(context, 'Restored');
+                },
+              ),
+          ],
+        ),
+      ),
     ],
   );
 }

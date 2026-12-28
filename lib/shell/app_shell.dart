@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../capture/add_sheet.dart';
+import '../data/keys.dart';
 import '../dates/upcoming_screen.dart';
 import '../organise/palette.dart';
 import '../organise/search_screen.dart';
@@ -68,20 +69,29 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final names = _tabs.keys.toList();
+    void act(String action) {
+      switch (action) {
+        case 'add':
+          _add();
+        case 'search':
+          push(context, SearchScreen(deps: widget.deps));
+        default:
+          setState(
+            () => _tab = ['today', 'plan', 'lists', 'more'].indexOf(action),
+          );
+      }
+    }
+
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyN): _add,
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
             push(context, Palette(deps: widget.deps)),
-        const SingleActivator(LogicalKeyboardKey.slash): () =>
-            push(context, SearchScreen(deps: widget.deps)),
-        for (final (i, k) in [
-          LogicalKeyboardKey.digit1,
-          LogicalKeyboardKey.digit2,
-          LogicalKeyboardKey.digit3,
-          LogicalKeyboardKey.digit4,
-        ].indexed)
-          SingleActivator(k): () => setState(() => _tab = i),
+        for (final MapEntry(key: action, value: (_, fallback))
+            in shortcutActions.entries)
+          CharacterActivator(
+            widget.deps.store.setting('key.$action') ?? fallback,
+          ): () =>
+              act(action),
       },
       child: Focus(
         autofocus: true,

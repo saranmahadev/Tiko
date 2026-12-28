@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
+import '../data/keys.dart';
 import '../domain/day.dart';
 import '../ui/common.dart';
 import 'welcome.dart';
@@ -39,6 +40,13 @@ class SettingsScreen extends StatelessWidget {
         toggle('contrast', 'High contrast', 'contrast'),
         toggle('compact', 'Compact lists', 'compact'),
         toggle('motion', 'Reduce motion', 'motion'),
+        SwitchListTile(
+          key: const Key('dyslexic'),
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Dyslexia-friendly font'),
+          value: store.setting('font') == 'dyslexic',
+          onChanged: (v) => store.setSetting('font', v ? 'dyslexic' : ''),
+        ),
         const Section('Free time per day'),
         Choices<int>(
           options: {
@@ -60,8 +68,38 @@ class SettingsScreen extends StatelessWidget {
         ),
         toggle('rewards', 'Quiet rewards', 'rewards'),
         toggle('digest', 'Morning and evening summary', 'digest'),
-        const Section('Keyboard'),
-        const Text('N new task · / search · 1 to 4 switch tabs'),
+        for (final (side, label, fallback) in const [
+          ('right', 'Swipe right', 'today'),
+          ('left', 'Swipe left', 'tomorrow'),
+        ]) ...[
+          Section(label),
+          Choices<String>(
+            options: swipeActions,
+            value: store.setting('swipe.$side') ?? fallback,
+            onSelected: (v) => store.setSetting('swipe.$side', v!),
+          ),
+        ],
+        const Section('Keyboard (Ctrl+K opens the command palette)'),
+        for (final MapEntry(key: action, value: (label, fallback))
+            in shortcutActions.entries)
+          Link(
+            label,
+            value: store.setting('key.$action') ?? fallback,
+            onTap: () async {
+              final k = await askText(context, 'One character for $label');
+              if (k == null || k.length != 1 || !context.mounted) return;
+              final taken = shortcutActions.entries.any(
+                (e) =>
+                    e.key != action &&
+                    (store.setting('key.${e.key}') ?? e.value.$2) == k,
+              );
+              if (taken) {
+                say(context, '$k is already used.');
+              } else {
+                store.setSetting('key.$action', k);
+              }
+            },
+          ),
       ],
     );
   });

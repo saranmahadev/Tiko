@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:sqlite3/sqlite3.dart';
 
 import 'key_store.dart';
@@ -9,6 +11,8 @@ class SqliteDb {
       'CREATE TABLE IF NOT EXISTS doc '
       '(kind TEXT, id TEXT, data TEXT, PRIMARY KEY (kind, id))',
     );
+    // Attachment bytes stay on disk until asked for.
+    _db.execute('CREATE TABLE IF NOT EXISTS blob (id TEXT PRIMARY KEY, data)');
   }
 
   /// Opens the file at [path], encrypted with [key] (64 hex characters).
@@ -43,7 +47,25 @@ class SqliteDb {
   void remove(String kind, String id) =>
       _db.execute('DELETE FROM doc WHERE kind = ? AND id = ?', [kind, id]);
 
-  void clear() => _db.execute('DELETE FROM doc');
+  void clear() {
+    _db.execute('DELETE FROM doc');
+    _db.execute('DELETE FROM blob');
+  }
+
+  Uint8List? blob(String id) {
+    final rows = _db.select('SELECT data FROM blob WHERE id = ?', [id]);
+    return rows.isEmpty ? null : rows.first['data'] as Uint8List;
+  }
+
+  void putBlob(String id, Uint8List data) =>
+      _db.execute('INSERT OR REPLACE INTO blob VALUES (?, ?)', [id, data]);
+
+  void removeBlob(String id) =>
+      _db.execute('DELETE FROM blob WHERE id = ?', [id]);
+
+  List<String> blobIds() => [
+    for (final r in _db.select('SELECT id FROM blob')) r['id'] as String,
+  ];
 
   /// Runs [body] in one transaction.
   void batch(void Function() body) {
