@@ -18,6 +18,11 @@ class Task {
   /// 1 is most urgent; 0 is unset.
   int get priority => doc['priority'] as int? ?? 0;
   int? get estimate => doc['estimate'] as int?;
+
+  /// The person's own order; newer tasks come last by default.
+  num get order => doc['order'] as num? ?? doc['createdAt'] as num? ?? 0;
+  String get section => doc['section'] as String? ?? '';
+  String? get milestoneId => doc['milestoneId'] as String?;
   String get energy => doc['energy'] as String? ?? '';
   String get place => doc['place'] as String? ?? '';
 
@@ -81,6 +86,14 @@ class Project {
   String get area => doc['area'] as String? ?? 'Personal';
   String get outcome => doc['outcome'] as String? ?? '';
   String get notes => doc['notes'] as String? ?? '';
+  List<String> get sections =>
+      (doc['sections'] as List? ?? const []).cast<String>();
+
+  /// (id, name, date).
+  List<(String, String, DateTime?)> get milestones => [
+    for (final m in doc['milestones'] as List? ?? const [])
+      ((m as Map)['id'] as String, m['name'] as String, parseDay(m['date'])),
+  ];
 
   /// Only the next action is shown elsewhere.
   bool get sequential => doc['sequential'] as bool? ?? false;

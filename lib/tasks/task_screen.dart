@@ -4,7 +4,9 @@ import '../app/deps.dart';
 import '../data/planner.dart';
 import '../domain/day.dart';
 import '../focus/focus_screen.dart';
+import '../organise/templates.dart';
 import '../plan/unstick.dart';
+import '../ui/notes.dart';
 import '../ui/common.dart';
 import 'task_form.dart';
 
@@ -59,7 +61,11 @@ class TaskScreen extends StatelessWidget {
         if (t.notes.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: SelectableText(t.notes),
+            child: NotesView(
+              t.notes,
+              onChanged: (v) => planner.update(id, {'notes': v}),
+              onLink: deps.device.openLink,
+            ),
           ),
         for (final MapEntry(:key, :value) in t.custom.entries)
           Text('$key: $value'),
@@ -97,6 +103,19 @@ class TaskScreen extends StatelessWidget {
         if (t.links.isNotEmpty) const Section('Linked'),
         for (final other in t.links)
           if (planner.task(other) case final linked?) TaskRow(deps, linked),
+        if (planner.backlinks(id) case final back when back.isNotEmpty) ...[
+          const Section('Linked from'),
+          for (final other in back) TaskRow(deps, other),
+        ],
+        if (total > 0 || t.notes.contains('- [ ]') || t.notes.contains('- [x]'))
+          TextButton.icon(
+            onPressed: () {
+              saveTaskTemplate(planner, id);
+              say(context, 'Saved as template');
+            },
+            icon: const Icon(Icons.copy_all),
+            label: const Text('Save as template'),
+          ),
         TextButton.icon(
           onPressed: () async {
             final q = await askText(context, 'Link to a task named');

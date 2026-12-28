@@ -4,6 +4,7 @@ import '../app/deps.dart';
 import '../domain/day.dart';
 import '../domain/repeat.dart';
 import '../ui/common.dart';
+import 'new_field.dart';
 import 'reminder_editor.dart';
 import 'repeat_editor.dart';
 
@@ -61,6 +62,53 @@ class _TaskFormState extends State<TaskForm> {
           if (key == 'planned') _set('loose', null);
         }
       },
+    );
+  }
+
+  Map<String, String> get _custom =>
+      Map<String, String>.from((_value('custom') as Map?) ?? const {});
+
+  void _setField(String name, String? v) {
+    final next = _custom;
+    v == null || v.isEmpty ? next.remove(name) : next[name] = v;
+    _changes['custom'] = next;
+  }
+
+  Widget _field(String name, String type, List<String> options) {
+    final value = _custom[name];
+    if (type == 'choice') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(name),
+          Choices<String>(
+            options: same(options),
+            value: value,
+            clearable: true,
+            onSelected: (v) => setState(() => _setField(name, v)),
+          ),
+        ],
+      );
+    }
+    if (type == 'date') {
+      return Link(
+        name,
+        value: value ?? 'Not set',
+        onTap: () async {
+          final d = await pickDay(context, widget.deps.planner.day);
+          if (d != null) setState(() => _setField(name, dayKey(d)));
+        },
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: TextFormField(
+        key: Key('field-$name'),
+        initialValue: value,
+        keyboardType: type == 'number' ? TextInputType.number : null,
+        decoration: InputDecoration(labelText: name),
+        onChanged: (v) => _setField(name, v.trim()),
+      ),
     );
   }
 
@@ -203,6 +251,26 @@ class _TaskFormState extends State<TaskForm> {
           value: _value('projectId') as String? ?? '',
           onSelected: (v) => _set('projectId', v == '' ? null : v),
         ),
+        if (planner.project(_value('projectId') as String?) case final p?) ...[
+          if (p.sections.isNotEmpty) ...[
+            const Section('Section'),
+            Choices<String>(
+              options: same(p.sections),
+              value: _value('section') as String?,
+              clearable: true,
+              onSelected: (v) => _set('section', v),
+            ),
+          ],
+          if (p.milestones.isNotEmpty) ...[
+            const Section('Milestone'),
+            Choices<String>(
+              options: {for (final (id, name, _) in p.milestones) id: name},
+              value: _value('milestoneId') as String?,
+              clearable: true,
+              onSelected: (v) => _set('milestoneId', v),
+            ),
+          ],
+        ],
         if (widget.deps.mode == 'power') ...[
           const Section('Blocked by'),
           Wrap(
@@ -228,8 +296,10 @@ class _TaskFormState extends State<TaskForm> {
             ],
           ),
           const Section('Custom fields'),
-          for (final MapEntry(key: name, value: v)
-              in ((_value('custom') as Map?) ?? const {}).entries)
+          for (final MapEntry(key: name, value: v) in _custom.entries.where(
+            (e) =>
+                !widget.deps.store.all('field').any((f) => f['name'] == e.key),
+          ))
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('$name: $v'),
@@ -242,17 +312,16 @@ class _TaskFormState extends State<TaskForm> {
                 ),
               ),
             ),
+          for (final def in widget.deps.store.all('field'))
+            _field(def['name'] as String, def['type'] as String, [
+              ...(def['options'] as List).cast<String>(),
+            ]),
           TextButton(
             onPressed: () async {
-              final line = await askText(context, 'Field, as name: value');
-              if (line == null || !line.contains(':')) return;
-              final i = line.indexOf(':');
-              _set('custom', {
-                ...?(_value('custom') as Map?),
-                line.substring(0, i).trim(): line.substring(i + 1).trim(),
-              });
+              await push(context, NewField(deps: widget.deps));
+              setState(() {});
             },
-            child: const Text('Add a field'),
+            child: const Text('New field'),
           ),
         ],
       ],

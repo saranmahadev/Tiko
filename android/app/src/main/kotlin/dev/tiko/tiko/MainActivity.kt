@@ -65,6 +65,17 @@ class MainActivity : FlutterActivity() {
                         startActivity(Intent.createChooser(send, null))
                         result.success(null)
                     }
+                    "openLink" -> {
+                        val uri = android.net.Uri.parse(call.argument<String>("url") ?: "")
+                        if (uri.scheme in listOf("http", "https", "mailto")) {
+                            try {
+                                startActivity(Intent(Intent.ACTION_VIEW, uri))
+                            } catch (e: android.content.ActivityNotFoundException) {
+                                // Nothing on the phone opens it.
+                            }
+                        }
+                        result.success(null)
+                    }
                     "setSecure" -> {
                         if (call.argument<Boolean>("on") == true) {
                             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

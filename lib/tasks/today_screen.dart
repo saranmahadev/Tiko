@@ -4,6 +4,8 @@ import '../app/deps.dart';
 import '../dates/fresh_start.dart';
 import '../domain/capacity.dart';
 import '../domain/day.dart';
+import '../organise/palette.dart';
+import '../ui/reorderable.dart';
 import '../plan/morning_plan.dart';
 import '../ui/common.dart';
 
@@ -26,6 +28,14 @@ class TodayScreen extends StatelessWidget {
     final free = planner.freeMinutes;
     return Screen(
       title: 'Today',
+      actions: [
+        IconButton(
+          key: const Key('palette'),
+          tooltip: 'Jump to an action or task',
+          icon: const Icon(Icons.search),
+          onPressed: () => push(context, Palette(deps: deps)),
+        ),
+      ],
       children: [
         Text(
           '${weekdayNames[day.weekday - 1]} ${day.day} ${monthNames[day.month - 1]}',
@@ -54,10 +64,10 @@ class TodayScreen extends StatelessWidget {
             'Nothing planned yet. Pick from your inbox, or enjoy the space.',
           ),
         if (now.isNotEmpty) Section('Now', trailing: '${now.length}'),
-        for (final t in now) TaskRow(deps, t),
+        TaskReorder(deps, now),
         if (evening.isNotEmpty)
           Section('This evening', trailing: '${evening.length}'),
-        for (final t in evening) TaskRow(deps, t),
+        TaskReorder(deps, evening),
         if (done.isNotEmpty) Section('Done', trailing: '${done.length}'),
         for (final t in done) TaskRow(deps, t),
       ],

@@ -18,14 +18,14 @@ void main() {
   });
 
   const notes =
-      '# Plan\n- [ ] pack\n- [x] book\n- bullet\n**bold** and *soft* `code` '
+      '# Packing\n- [ ] pack\n- [x] book\n- bullet\n**bold** and *soft* `code` '
       '[site](https://example.org)';
 
   testWidgets('WRT-1 notes render and checklists tick', (t) async {
     final task = p.add('Trip', {'planned': '2026-12-28', 'notes': notes});
     await h.start(t);
     await tapAndSettle(t, text('Trip'));
-    expect(text('Plan'), findsOneWidget);
+    expect(text('Packing'), findsOneWidget);
     expect(find.textContaining('**'), findsNothing);
     await tapAndSettle(t, key('tick-pack'));
     expect(p.task(task.id)!.notes, contains('- [x] pack'));
@@ -91,7 +91,9 @@ void main() {
 
   test('WRT-5 backlinks find what points here', () {
     final a = p.add('A');
-    p.add('B', {'links': [a.id]});
+    p.add('B', {
+      'links': [a.id],
+    });
     expect(p.backlinks(a.id).single.title, 'B');
   });
 

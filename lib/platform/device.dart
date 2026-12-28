@@ -14,6 +14,9 @@ class Notice {
 abstract class Device {
   Future<void> shareText(String text);
 
+  /// Opens a web or mail link in another app.
+  Future<void> openLink(String url);
+
   /// Blocks screenshots and the app-switcher preview.
   Future<void> setSecure(bool on);
   Future<bool> biometricsAvailable();
@@ -41,6 +44,9 @@ class AndroidDevice implements Device {
   Future<bool> _yes(String method, [Object? args]) async =>
       await _channel.invokeMethod<bool>(method, args) ?? false;
 
+  @override
+  Future<void> openLink(String url) =>
+      _channel.invokeMethod('openLink', {'url': url});
   @override
   Future<void> shareText(String text) =>
       _channel.invokeMethod('shareText', {'text': text});

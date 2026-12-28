@@ -205,7 +205,56 @@ class Planner {
   );
 
   List<Task> inProject(String id) =>
-      tasks().where((t) => t.projectId == id && t.parentId == null).toList();
+      sorted(tasks().where((t) => t.projectId == id && t.parentId == null));
+
+  List<Task> sorted(Iterable<Task> tasks) =>
+      tasks.toList()..sort((a, b) => a.order.compareTo(b.order));
+
+  /// Moves the row at [from] to [to] within [shown].
+  void reorder(List<Task> shown, int from, int to) =>
+      store.change('Reorder', () {
+        final next = [...shown];
+        next.insert(to, next.removeAt(from));
+        final slots = [for (final t in shown) t.order]..sort();
+        // Tasks made in the same instant need distinct places.
+        for (var i = 1; i < slots.length; i++) {
+          if (slots[i] <= slots[i - 1]) slots[i] = slots[i - 1] + 0.001;
+        }
+        for (final (i, t) in next.indexed) {
+          if (t.order != slots[i]) {
+            store.put('task', {...store.get('task', t.id)!, 'order': slots[i]});
+          }
+        }
+      });
+
+  List<Task> backlinks(String id) =>
+      tasks().where((t) => t.links.contains(id)).toList();
+
+  /// text, number, date or choice.
+  void addField(String name, String type, [List<String> options = const []]) =>
+      store.put('field', {
+        'id': store.newId(),
+        'name': name,
+        'type': type,
+        'options': options,
+      });
+
+  String addMilestone(String projectId, String name, DateTime? date) {
+    final id = store.newId();
+    updateProject(projectId, {
+      'milestones': [
+        ...?store.get('project', projectId)!['milestones'] as List?,
+        {'id': id, 'name': name, if (date != null) 'date': dayKey(date)},
+      ],
+    });
+    return id;
+  }
+
+  (int, int) milestoneProgress(String projectId, String milestoneId) {
+    final mine = inProject(projectId)
+        .where((t) => t.milestoneId == milestoneId);
+    return (mine.where((t) => t.done).length, mine.length);
+  }
 
   List<Task> inbox() => tasks()
       .where(
@@ -232,16 +281,16 @@ class Planner {
   }
 
   /// Planned for today, or due today or earlier.
-  List<Task> today({required bool evening}) => tasks()
-      .where(
-        (t) =>
-            available(t) &&
-            t.evening == evening &&
-            t.loose == null &&
-            (t.planned == day ||
-                (t.deadline != null && !t.deadline!.isAfter(day))),
-      )
-      .toList();
+  List<Task> today({required bool evening}) => sorted(
+    tasks().where(
+      (t) =>
+          available(t) &&
+          t.evening == evening &&
+          t.loose == null &&
+          (t.planned == day ||
+              (t.deadline != null && !t.deadline!.isAfter(day))),
+    ),
+  );
 
   List<Task> doneOn(DateTime d) => tasks()
       .where(

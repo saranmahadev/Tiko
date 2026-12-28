@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/deps.dart';
 import '../capture/add_sheet.dart';
 import '../dates/upcoming_screen.dart';
+import '../organise/palette.dart';
 import '../organise/search_screen.dart';
 import '../tasks/lists_screen.dart';
 import '../tasks/today_screen.dart';
@@ -70,6 +71,8 @@ class _AppShellState extends State<AppShell> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyN): _add,
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+            push(context, Palette(deps: widget.deps)),
         const SingleActivator(LogicalKeyboardKey.slash): () =>
             push(context, SearchScreen(deps: widget.deps)),
         for (final (i, k) in [

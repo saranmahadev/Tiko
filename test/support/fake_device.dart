@@ -13,6 +13,9 @@ class FakeDevice implements Device {
   bool biometrics = false;
   bool accept = true;
 
+  final opened = <String>[];
+  @override
+  Future<void> openLink(String url) async => opened.add(url);
   @override
   Future<void> shareText(String text) async => shared.add(text);
   @override

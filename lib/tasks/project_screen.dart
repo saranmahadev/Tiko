@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
+import '../domain/day.dart';
 import '../organise/templates.dart';
+import '../ui/reorderable.dart';
 import '../ui/common.dart';
 
 class ProjectScreen extends StatelessWidget {
@@ -60,8 +62,64 @@ class ProjectScreen extends StatelessWidget {
           value: p.sequential,
           onChanged: (v) => planner.updateProject(id, {'sequential': v}),
         ),
-        for (final t in tasks) TaskRow(deps, t),
+        TaskReorder(
+          deps,
+          tasks.where((t) => !p.sections.contains(t.section)).toList(),
+        ),
+        for (final section in p.sections) ...[
+          Section(section),
+          TaskReorder(deps, tasks.where((t) => t.section == section).toList()),
+        ],
         if (tasks.isEmpty) const Empty('No tasks yet.'),
+        for (final (mid, name, date) in p.milestones)
+          () {
+            final (done, total) = planner.milestoneProgress(id, mid);
+            return Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    date == null
+                        ? name
+                        : '$name · ${shortDay(date, planner.day)}',
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: total == 0 ? 0 : done / total,
+                    minHeight: 6,
+                  ),
+                  Text('$done of $total'),
+                ],
+              ),
+            );
+          }(),
+        Wrap(
+          spacing: 8,
+          children: [
+            ActionChip(
+              key: const Key('add-section'),
+              label: const Text('Add section'),
+              onPressed: () async {
+                final name = await askText(context, 'Section name');
+                if (name == null || name.isEmpty || p.sections.contains(name)) {
+                  return;
+                }
+                planner.updateProject(id, {
+                  'sections': [...p.sections, name],
+                });
+              },
+            ),
+            ActionChip(
+              label: const Text('Add milestone'),
+              onPressed: () async {
+                final name = await askText(context, 'Milestone');
+                if (name == null || name.isEmpty || !context.mounted) return;
+                final date = await pickDay(context, planner.day);
+                planner.addMilestone(id, name, date);
+              },
+            ),
+          ],
+        ),
         Link(
           'Project notes',
           subtitle: p.notes.isEmpty ? null : p.notes,
