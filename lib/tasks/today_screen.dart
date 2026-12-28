@@ -24,7 +24,7 @@ class TodayScreen extends StatelessWidget {
     final need = plannedMinutes([
       ...now,
       ...evening,
-    ], factor: planner.factorFor);
+    ], factor: planner.factors());
     final free = planner.freeMinutes;
     return Screen(
       title: 'Today',

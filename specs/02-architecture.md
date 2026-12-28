@@ -5,6 +5,8 @@ Flutter, Android first. `lib/` layout: `domain/` (pure Dart), `data/` (store, en
 ## Storage
 One table of JSON documents (`kind`, `id`, `data`) in SQLite encrypted with SQLite3 Multiple Ciphers. `Store` holds everything in memory and writes through, so views filter in Dart. This gives one path for undo, history, trash, backup and delete-everything, and new fields need no schema migration. See decision 0003.
 
+Attachments (up to 10 MB each) are in a `blob` table of the same encrypted database, so their bytes are read only when asked for. Daily snapshots are encrypted files in the app's private storage, keyed by the database key: they undo mistakes but do not survive uninstalling.
+
 ## Dependencies and why
 | Package | Why |
 |---|---|
@@ -23,3 +25,5 @@ Android needs these without the app running, so they are plain text in the app's
 - The widget and the scheduled notifications refresh when the app is opened or data changes, not at midnight.
 - Alarms are inexact, so a notification can be a few minutes late.
 - A persistent reminder repeats hourly, four times.
+- The focus timer's finish sound plays only while the focus screen is open.
+- The focus background sound pauses when Tiko leaves the screen.

@@ -33,10 +33,11 @@ class SuggestedDay extends StatelessWidget {
         )
         .toList();
     final best = suggest(open, planner.day, minutes: 24 * 60);
+    final factor = planner.factors();
     final plan = fitDay(
       [
         for (final (t, _) in best)
-          (t, ((t.estimate ?? defaultEstimate) * planner.factorFor(t)).round()),
+          (t, ((t.estimate ?? defaultEstimate) * factor(t)).round()),
       ],
       busy,
       from: from,

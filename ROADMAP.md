@@ -31,7 +31,10 @@ Legend: `[x]` done, `[?]` needs a device, `[ ]` todo.
 | D8 location reminders | Needs location permission, including in the background |
 | C5 voice capture, C6 text recognition | Needs microphone or camera, and an on-device model |
 | A4 search by meaning | Needs a bundled language model |
-| X7 translations and right-to-left | Needs translators |
+| X7 translations, date formats and right-to-left | Needs translators (a choosable week start is built) |
+| K5 a Things importer | Things has no standard export file; a CSV or plain list imports |
+| K4 attachments in JSON, CSV, Markdown and ICS export | Those formats hold text; attachments are in the encrypted backup |
+| T4 coloured tags | Left out to keep the monochrome design |
 
 ## Open decisions
 See [`specs/decisions/0002-open-decisions.md`](specs/decisions/0002-open-decisions.md).

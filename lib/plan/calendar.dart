@@ -24,9 +24,15 @@ class _CalendarState extends State<Calendar> {
     widget.deps.planner.day.month,
   );
 
+  int get _first =>
+      int.tryParse(widget.deps.store.setting('weekStart') ?? '') ?? 1;
+
+  /// Days from the start of the week to [d].
+  int _into(DateTime d) => (d.weekday - _first + 7) % 7;
+
   late DateTime _week = addDays(
     widget.deps.planner.day,
-    1 - widget.deps.planner.day.weekday,
+    -_into(widget.deps.planner.day),
   );
 
   void _move(int by) => setState(() {
@@ -45,7 +51,7 @@ class _CalendarState extends State<Calendar> {
     final planner = widget.deps.planner;
     final scheme = Theme.of(context).colorScheme;
     final days = DateTime(_month.year, _month.month + 1, 0).day;
-    final blank = _month.weekday - 1;
+    final blank = _into(_month);
     return Screen(
       title: switch (_mode) {
         'week' => 'Week of ${_week.day} ${monthNames[_week.month - 1]}',
@@ -110,8 +116,12 @@ class _CalendarState extends State<Calendar> {
             physics: const NeverScrollableScrollPhysics(),
             childAspectRatio: 0.75,
             children: [
-              for (final w in weekdayNames)
-                Center(child: Text(w.substring(0, 1))),
+              for (var i = 0; i < 7; i++)
+                Center(
+                  child: Text(
+                    weekdayNames[(_first - 1 + i) % 7].substring(0, 1),
+                  ),
+                ),
               for (var i = 0; i < blank; i++) const SizedBox(),
               for (var d = 1; d <= days; d++)
                 () {

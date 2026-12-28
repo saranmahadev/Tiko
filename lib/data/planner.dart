@@ -549,7 +549,13 @@ class Planner {
     }
   }
 
-  double factorFor(Task t) => factorOf(t, tasks().toList());
+  /// Estimate corrections from one snapshot of the history, worked out once
+  /// for each project and first tag.
+  double Function(Task) factors() {
+    final all = tasks().toList();
+    final known = <(String?, String?), double>{};
+    return (t) => known[(t.projectId, t.tags.firstOrNull)] ??= factorOf(t, all);
+  }
 
   /// Replaces a task too big to start with a small first step for today.
   void shrink(String id, String step) => store.change('Shrink', () {
@@ -575,7 +581,7 @@ class Planner {
       all.where(
         (t) => !t.closed && t.loose == null && t.planned == d && inSpace(t),
       ),
-      factor: (t) => factorOf(t, all),
+      factor: factors(),
     );
   }
 

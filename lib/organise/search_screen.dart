@@ -24,6 +24,7 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   late final _query = TextEditingController(text: widget.query);
   final _picked = <String>{};
+  late bool _filtering = widget.query.isEmpty;
 
   @override
   void dispose() {
@@ -39,6 +40,29 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(_picked.clear);
     undoBar(context, widget.deps, '$label: $n tasks');
   }
+
+  static const _filters = {
+    'Open': 'is:open',
+    'Done': 'is:done',
+    'Waiting': 'is:waiting',
+    'Late': 'is:late',
+    'Someday': 'is:someday',
+    'Repeating': 'is:repeating',
+    'Priority 1': 'p=1',
+    'Priority 1-2': 'p<=2',
+    'Planned today': 'planned:today',
+    'No date': 'planned:none',
+    'Due this week': 'deadline<7d',
+  };
+
+  List<String> get _terms =>
+      _query.text.split(' ').where((t) => t.isNotEmpty).toList();
+
+  void _toggle(String term) => setState(() {
+    final terms = _terms;
+    terms.contains(term) ? terms.remove(term) : terms.add(term);
+    _query.text = terms.join(' ');
+  });
 
   @override
   Widget build(BuildContext context) => Watch(widget.deps, (context) {
@@ -180,6 +204,30 @@ class _SearchScreenState extends State<SearchScreen> {
                 }),
                 child: const Text('Select all'),
               ),
+            ],
+          ),
+        TextButton.icon(
+          onPressed: () => setState(() => _filtering = !_filtering),
+          icon: Icon(_filtering ? Icons.expand_less : Icons.expand_more),
+          label: const Text('Filters'),
+        ),
+        if (_filtering)
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final MapEntry(key: label, value: term) in _filters.entries)
+                FilterChip(
+                  key: Key('filter-$label'),
+                  label: Text(label),
+                  selected: _terms.contains(term),
+                  onSelected: (_) => _toggle(term),
+                ),
+              for (final tag in {for (final t in planner.tasks()) ...t.tags})
+                FilterChip(
+                  label: Text('#$tag'),
+                  selected: _terms.contains('#${tag.toLowerCase()}'),
+                  onSelected: (_) => _toggle('#${tag.toLowerCase()}'),
+                ),
             ],
           ),
         for (final t in results)

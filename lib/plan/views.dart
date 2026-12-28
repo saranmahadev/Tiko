@@ -26,6 +26,18 @@ class Board extends StatefulWidget {
 class _BoardState extends State<Board> {
   String _by = 'status';
 
+  /// The project whose sections are shown.
+  String? _project;
+
+  List<Project> get _sectioned => [
+    for (final p in deps.planner.projects())
+      if (p.sections.isNotEmpty) p,
+  ];
+
+  Project? get _chosen =>
+      _sectioned.where((p) => p.id == _project).firstOrNull ??
+      _sectioned.firstOrNull;
+
   Deps get deps => widget.deps;
 
   /// (id, label) of each column.
@@ -38,6 +50,12 @@ class _BoardState extends State<Board> {
       ('', 'No tag'),
       for (final tag in {for (final t in tasks) ...t.tags}) (tag, '#$tag'),
     ],
+    'section' => [
+      if (_chosen case final p?) ...[
+        ('', 'No section'),
+        for (final s in p.sections) (s, s),
+      ],
+    ],
     _ => const [
       ('open', 'To do'),
       ('doing', 'Doing'),
@@ -49,6 +67,7 @@ class _BoardState extends State<Board> {
   bool _in(Task t, String column) => switch (_by) {
     'project' => (t.projectId ?? '') == column,
     'tag' => column.isEmpty ? t.tags.isEmpty : t.tags.contains(column),
+    'section' => t.projectId == _chosen?.id && t.section == column,
     _ => t.status == column,
   };
 
@@ -63,6 +82,8 @@ class _BoardState extends State<Board> {
               ? null
               : {column, ...planner.task(id)!.tags.skip(1)}.toList(),
         });
+      case 'section':
+        planner.update(id, {'section': column.isEmpty ? null : column});
       default:
         column == 'done'
             ? planner.complete(id)
@@ -85,10 +106,19 @@ class _BoardState extends State<Board> {
               'status': 'Status',
               'project': 'Project',
               'tag': 'Tag',
+              'section': 'Section',
             },
             value: _by,
             onSelected: (v) => setState(() => _by = v!),
           ),
+          if (_by == 'section')
+            _sectioned.isEmpty
+                ? const Empty('Add sections to a project to see them here.')
+                : Choices<String>(
+                    options: {for (final p in _sectioned) p.id: p.name},
+                    value: _chosen?.id,
+                    onSelected: (v) => setState(() => _project = v),
+                  ),
           Expanded(
             child: ListView(
               scrollDirection: Axis.horizontal,

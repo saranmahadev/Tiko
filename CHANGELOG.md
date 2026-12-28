@@ -2,6 +2,21 @@
 
 Each roadmap phase is a release. Built on 28 December 2026; none has been tried on a phone yet.
 
+## 0.14.0 Sound and haptics
+Ten original sounds and a touch pattern for every cue: add, done, day clear, delete, undo, drag and drop, snooze, focus start and finish, errors. Each can be turned off; sounds are muted in quiet hours and when the phone is silent.
+
+## 0.13.0 Files and access
+Encrypted attachments, daily snapshots (the last seven), changeable keys and swipes, dyslexia-friendly font, contrast and touch-target checks, widget allowed on the lock screen.
+
+## 0.12.0 Depth and insight
+Focus mode with a background sound, shrink a slipped task, goals with habits, cues that ring, monthly review, suggested day, quiet rewards, estimate correction by project and tag, time by area, spaces.
+
+## 0.11.0 Dates and views
+Custom snooze, change one or all of a repeating task, fixed time zones, morning and evening summaries, All tasks list, week and year calendars, movable time blocks and events, board grouping including sections, choosable week start, tap-to-build filters.
+
+## 0.10.0 Writing and order
+Rich notes with checklists and links, drag to reorder, project sections, milestones, typed custom fields, command palette.
+
 ## 0.9.0 Android and polish
 Onboarding with Simple, Standard and Power modes, settings and appearance, keyboard shortcuts, notifications, today widget, app shortcuts, quick tile, share to Tiko, app icon, CI and release workflow.
 

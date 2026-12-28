@@ -59,6 +59,12 @@ class SettingsScreen extends StatelessWidget {
           value: deps.planner.freeMinutes,
           onSelected: (v) => deps.planner.setFreeMinutes(v!),
         ),
+        const Section('Week starts on'),
+        Choices<String>(
+          options: const {'1': 'Monday', '6': 'Saturday', '7': 'Sunday'},
+          value: store.setting('weekStart') ?? '1',
+          onSelected: (v) => store.setSetting('weekStart', v!),
+        ),
         const Section('Quiet hours'),
         Choices<String>(
           options: const {

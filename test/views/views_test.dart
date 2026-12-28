@@ -173,7 +173,7 @@ void main() {
     p.add('Calm');
     await h.start(t);
     await tapAndSettle(t, key('tab-Lists'));
-    await tapAndSettle(t, key('search'));
+    await tapAndSettle(t, text('Search'));
     await tapAndSettle(t, key('filter-Priority 1'));
     expect(text('Urgent'), findsOneWidget);
     expect(text('Calm'), findsNothing);

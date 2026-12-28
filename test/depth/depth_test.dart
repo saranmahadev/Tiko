@@ -120,7 +120,7 @@ void main() {
       'planned': '2026-12-28',
       'estimate': 30,
     });
-    expect(p.factorFor(form), 2);
+    expect(p.factors()(form), 2);
     expect(p.load(p.day), 60);
   });
 

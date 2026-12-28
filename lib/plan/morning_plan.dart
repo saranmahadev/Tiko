@@ -35,7 +35,7 @@ class _MorningPlanState extends State<MorningPlan> {
       ..._candidates.where((t) => _picked.contains(t.id)),
       // Appointments take their time whatever else is picked.
       ..._planner.tasks().where((t) => t.event && t.planned == _planner.day),
-    ], factor: _planner.factorFor);
+    ], factor: _planner.factors());
     final free = _planner.freeMinutes;
     return Screen(
       title: 'Plan my day',
