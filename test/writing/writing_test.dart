@@ -55,7 +55,8 @@ void main() {
       'First',
       'Second',
     ]);
-  });
+    // Lists drag by long press on Android, by a handle on desktop.
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('WRT-3 projects have sections', (t) async {
     final home = p.addProject('Home');
