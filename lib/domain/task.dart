@@ -27,6 +27,9 @@ class Task {
 
   /// Minutes from UTC, when the time is kept in one zone.
   int? get zone => doc['zone'] as int?;
+
+  /// Minute of the day the if-then cue rings.
+  int? get cueAt => doc['cueAt'] as int?;
   String get section => doc['section'] as String? ?? '';
   String? get milestoneId => doc['milestoneId'] as String?;
   String get energy => doc['energy'] as String? ?? '';
@@ -90,6 +93,7 @@ class Project {
   String get id => doc['id'] as String;
   String get name => doc['name'] as String? ?? '';
   String get area => doc['area'] as String? ?? 'Personal';
+  String get space => doc['space'] as String? ?? '';
   String get outcome => doc['outcome'] as String? ?? '';
   String get notes => doc['notes'] as String? ?? '';
   List<String> get sections =>

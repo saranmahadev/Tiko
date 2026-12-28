@@ -24,7 +24,7 @@ class TodayScreen extends StatelessWidget {
     final need = plannedMinutes([
       ...now,
       ...evening,
-    ], factor: planner.estimateFactor);
+    ], factor: planner.factorFor);
     final free = planner.freeMinutes;
     return Screen(
       title: 'Today',
@@ -37,6 +37,19 @@ class TodayScreen extends StatelessWidget {
         ),
       ],
       children: [
+        if (planner.spaces() case final spaces when spaces.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final space in ['', ...spaces])
+                ChoiceChip(
+                  key: Key('space-$space'),
+                  label: Text(space.isEmpty ? 'Everything' : space),
+                  selected: planner.space == space,
+                  onSelected: (_) => deps.store.setSetting('space', space),
+                ),
+            ],
+          ),
         Text(
           '${weekdayNames[day.weekday - 1]} ${day.day} ${monthNames[day.month - 1]}',
           style: Theme.of(context).textTheme.bodySmall,

@@ -4,6 +4,7 @@ import '../domain/insight.dart';
 import '../domain/outline.dart';
 import '../domain/query.dart';
 import '../domain/task.dart';
+import 'life.dart';
 import 'store.dart';
 
 /// Everything that can be done to tasks and projects.
@@ -271,7 +272,7 @@ class Planner {
   /// Held back: a future start, someday, an open blocker, or not the next
   /// action of a sequential project.
   bool available(Task t) {
-    if (t.closed || t.someday) return false;
+    if (t.closed || t.someday || !inSpace(t)) return false;
     if (t.start?.isAfter(day) ?? false) return false;
     if (t.blockedBy.any((id) => task(id)?.closed == false)) return false;
     final p = project(t.projectId);
@@ -321,6 +322,7 @@ class Planner {
             !t.closed &&
             !t.someday &&
             !t.event &&
+            inSpace(t) &&
             (plannedEnd(t)?.isBefore(day) ?? false),
       )
       .toList();
@@ -484,7 +486,44 @@ class Planner {
 
   /// Free minutes in a day, as set by the person.
   int get freeMinutes =>
-      int.tryParse(store.setting('freeMinutes') ?? '') ?? 360;
+      int.tryParse(
+        store.setting('freeMinutes${space.isEmpty ? '' : '.$space'}') ?? '',
+      ) ??
+      360;
+
+  void setFreeMinutes(int minutes) => store.setSetting(
+    'freeMinutes${space.isEmpty ? '' : '.$space'}',
+    '$minutes',
+  );
+
+  /// The space being looked at; empty shows everything.
+  String get space => store.setting('space') ?? '';
+
+  List<String> spaces() => {
+    for (final p in projects())
+      if (p.space.isNotEmpty) p.space,
+  }.toList()..sort();
+
+  /// Loose tasks and projects without a space show everywhere.
+  bool inSpace(Task t) {
+    if (space.isEmpty) return true;
+    final own = project(t.projectId)?.space ?? '';
+    return own.isEmpty || own == space;
+  }
+
+  double factorFor(Task t) => factorOf(t, tasks().toList());
+
+  /// Replaces a task too big to start with a small first step for today.
+  void shrink(String id, String step) => store.change('Shrink', () {
+    final t = task(id)!;
+    add(step, {
+      'parentId': id,
+      'projectId': t.projectId,
+      'estimate': 15,
+      'planned': dayKey(day),
+    });
+    update(id, {'planned': null, 'loose': null}, 'Shrink');
+  });
 
   /// Correction learnt from timed tasks.
   double get estimateFactor => estimateFactorOf(tasks());
@@ -492,10 +531,15 @@ class Planner {
   List<Task> open() => tasks().where((t) => !t.event && available(t)).toList();
 
   /// Minutes planned on [d].
-  int load(DateTime d) => plannedMinutes(
-    tasks().where((t) => !t.closed && t.loose == null && t.planned == d),
-    factor: estimateFactor,
-  );
+  int load(DateTime d) {
+    final all = tasks().toList();
+    return plannedMinutes(
+      all.where(
+        (t) => !t.closed && t.loose == null && t.planned == d && inSpace(t),
+      ),
+      factor: (t) => factorOf(t, all),
+    );
+  }
 
   /// Postponed three times or more.
   List<Task> stuck() =>
@@ -537,10 +581,30 @@ class Planner {
         );
   }).toList();
 
-  void addGoal(String name, String why, List<String> projectIds) => store.put(
-    'goal',
-    {'id': store.newId(), 'name': name, 'why': why, 'projectIds': projectIds},
-  );
+  void addGoal(
+    String name,
+    String why,
+    List<String> projectIds, [
+    List<String> habitIds = const [],
+  ]) => store.put('goal', {
+    'id': store.newId(),
+    'name': name,
+    'why': why,
+    'projectIds': projectIds,
+    'habitIds': habitIds,
+  });
+
+  /// Progress from tasks and habits together, 0 to 1.
+  double goalShare(Doc goal) {
+    final (done, total) = goalProgress(goal);
+    final life = Life(store);
+    final parts = [
+      if (total > 0) done / total,
+      for (final id in (goal['habitIds'] as List? ?? const []).cast<String>())
+        if (store.get('habit', id) case final habit?) life.rate(habit),
+    ];
+    return parts.isEmpty ? 0 : parts.reduce((a, b) => a + b) / parts.length;
+  }
 
   /// Done and total tasks across the goal's projects.
   (int, int) goalProgress(Doc goal) {

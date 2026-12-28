@@ -56,6 +56,20 @@ class _FreshStartState extends State<FreshStart> {
                   'Planned ${shortDay(t.planned!, planner.day)}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                TextButton(
+                  onPressed: () async {
+                    final step = await askText(
+                      context,
+                      'A smaller first step for today',
+                    );
+                    if (step == null || step.isEmpty || !mounted) return;
+                    setState(() {
+                      _choices.remove(t.id);
+                      planner.shrink(t.id, step);
+                    });
+                  },
+                  child: Text('Shrink ${t.title}'),
+                ),
                 Wrap(
                   spacing: 8,
                   children: [

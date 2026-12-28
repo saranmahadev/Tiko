@@ -60,6 +60,9 @@ class Insights extends StatelessWidget {
           const Empty('Use the focus timer to see where time goes.'),
         for (final (name, m) in time.take(8))
           _bar(context, name, m / time.first.$2, minutes(m)),
+        const Section('Time by area'),
+        for (final (name, m) in timeByArea(planner).take(8))
+          Text('$name: ${minutes(m)}'),
         const Section('Your estimates'),
         Panel(
           child: Text(

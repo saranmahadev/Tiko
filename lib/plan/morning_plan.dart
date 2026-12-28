@@ -35,7 +35,7 @@ class _MorningPlanState extends State<MorningPlan> {
       ..._candidates.where((t) => _picked.contains(t.id)),
       // Appointments take their time whatever else is picked.
       ..._planner.tasks().where((t) => t.event && t.planned == _planner.day),
-    ], factor: _planner.estimateFactor);
+    ], factor: _planner.factorFor);
     final free = _planner.freeMinutes;
     return Screen(
       title: 'Plan my day',
@@ -83,8 +83,7 @@ class _MorningPlanState extends State<MorningPlan> {
             for (final h in [2, 4, 6, 8]) h * 60: '${h}h',
           },
           value: free,
-          onSelected: (v) =>
-              setState(() => widget.deps.store.setSetting('freeMinutes', '$v')),
+          onSelected: (v) => setState(() => _planner.setFreeMinutes(v!)),
         ),
         TextButton(
           onPressed: () {

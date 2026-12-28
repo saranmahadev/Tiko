@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/deps.dart';
 import '../data/planner.dart';
 import '../domain/day.dart';
+import '../domain/insight.dart';
 import '../focus/focus_screen.dart';
 import '../organise/templates.dart';
 import '../plan/unstick.dart';
@@ -75,6 +76,20 @@ class TaskScreen extends StatelessWidget {
             child: Text('Moved ${t.postponed} times. Unstick it'),
           ),
         if (t.ifThen.isNotEmpty) Text('When ${t.ifThen}, I will do this.'),
+        if (t.ifThen.isNotEmpty)
+          Link(
+            'Ring this cue at',
+            value: t.cueAt == null ? 'Off' : clockText(t.cueAt!),
+            onTap: () async {
+              final time = await showTimePicker(
+                context: context,
+                initialTime: const TimeOfDay(hour: 18, minute: 0),
+              );
+              planner.update(id, {
+                'cueAt': time == null ? null : time.hour * 60 + time.minute,
+              });
+            },
+          ),
         TextButton.icon(
           key: const Key('if-then'),
           onPressed: () async {
@@ -90,6 +105,17 @@ class TaskScreen extends StatelessWidget {
         if (total > 0)
           LinearProgressIndicator(value: done / total, minHeight: 6),
         for (final k in kids) TaskRow(deps, k),
+        if (kids.isEmpty)
+          if (suggestSteps(planner.tasks(), t) case final steps
+              when steps.isNotEmpty)
+            ActionChip(
+              label: Text('Add steps like last time: ${steps.join(', ')}'),
+              onPressed: () => deps.store.change('Add steps', () {
+                for (final step in steps) {
+                  planner.add(step, {'parentId': id, 'projectId': t.projectId});
+                }
+              }),
+            ),
         TextButton.icon(
           onPressed: () async {
             final title = await askText(context, 'New step');

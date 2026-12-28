@@ -17,6 +17,9 @@ abstract class Device {
   /// Opens a web or mail link in another app.
   Future<void> openLink(String url);
 
+  /// A quiet looping background sound for focus.
+  Future<void> ambient(bool on);
+
   /// Blocks screenshots and the app-switcher preview.
   Future<void> setSecure(bool on);
   Future<bool> biometricsAvailable();
@@ -47,6 +50,8 @@ class AndroidDevice implements Device {
   @override
   Future<void> openLink(String url) =>
       _channel.invokeMethod('openLink', {'url': url});
+  @override
+  Future<void> ambient(bool on) => _channel.invokeMethod('ambient', {'on': on});
   @override
   Future<void> shareText(String text) =>
       _channel.invokeMethod('shareText', {'text': text});

@@ -101,3 +101,63 @@ Suggestion? suggestFields(Iterable<Task> tasks, String title) {
   if (best == null) return null;
   return (projectId: best.projectId, tags: best.tags, estimate: best.estimate);
 }
+
+/// Steps of the most similar task that had some.
+List<String> suggestSteps(Iterable<Task> tasks, Task task) {
+  final words = _words(task.title);
+  final all = tasks.toList();
+  var best = <String>[];
+  var score = 0.4;
+  for (final t in all) {
+    if (t.id == task.id) continue;
+    final s = _alike(words, _words(t.title));
+    if (s < score) continue;
+    final steps = [
+      for (final k in all)
+        if (k.parentId == t.id) k.title,
+    ];
+    if (steps.isNotEmpty) {
+      best = steps;
+      score = s;
+    }
+  }
+  return best;
+}
+
+/// The factor learnt from the same project, else the same first tag, else
+/// everything.
+double factorOf(Task task, List<Task> all) {
+  bool timed(Task t) => t.done && (t.estimate ?? 0) > 0 && t.spent > 0;
+  for (final same in <bool Function(Task)>[
+    if (task.projectId != null) (t) => t.projectId == task.projectId,
+    if (task.tags.isNotEmpty) (t) => t.tags.contains(task.tags.first),
+  ]) {
+    final group = all.where((t) => timed(t) && same(t)).toList();
+    if (group.length >= 5) return estimateFactorOf(group);
+  }
+  return estimateFactorOf(all);
+}
+
+/// Focus minutes per area, most first.
+List<(String, int)> timeByArea(Planner p) {
+  final totals = <String, int>{};
+  for (final t in p.tasks().where((t) => t.spent > 0)) {
+    final area = p.project(t.projectId)?.area ?? 'No area';
+    totals[area] = (totals[area] ?? 0) + t.spent;
+  }
+  return [for (final e in totals.entries) (e.key, e.value)]
+    ..sort((a, b) => b.$2.compareTo(a.$2));
+}
+
+/// A quiet line for a moment worth marking, if any.
+String? rewardFor(Planner p) {
+  final done = p.tasks().where((t) => t.done).length;
+  if (const {10, 50, 100, 500, 1000, 5000}.contains(done)) {
+    return 'That is $done tasks finished.';
+  }
+  final left = [...p.today(evening: false), ...p.today(evening: true)];
+  if (left.every((t) => t.event) && p.doneOn(p.day).isNotEmpty) {
+    return 'Today is clear. Well done.';
+  }
+  return null;
+}

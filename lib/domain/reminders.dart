@@ -59,6 +59,31 @@ List<Notice> notices(
   final out = <Notice>[];
   for (final t in tasks) {
     if (t.closed || t.someday) continue;
+    if (t.ifThen.isNotEmpty && t.cueAt != null) {
+      // On the planned day, or each day of the coming week.
+      final today = dayOf(now);
+      for (var i = 0; i < 7; i++) {
+        final d = t.planned ?? addDays(today, i);
+        final at = DateTime(
+          d.year,
+          d.month,
+          d.day,
+          t.cueAt! ~/ 60,
+          t.cueAt! % 60,
+        );
+        if (at.isAfter(now)) {
+          out.add(
+            Notice(
+              (t.id.hashCode ^ (997 + i)) & 0x3fffffff,
+              at,
+              hideTitles ? 'Tiko reminder' : 'When ${t.ifThen}',
+              hideTitles ? '' : t.title,
+            ),
+          );
+        }
+        if (t.planned != null) break;
+      }
+    }
     for (final (i, r) in t.reminders.indexed) {
       var at = reminderTime(t, r, quiet);
       if (at == null) continue;

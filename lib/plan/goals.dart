@@ -29,6 +29,7 @@ class Goals extends StatelessWidget {
         for (final g in goals)
           () {
             final (done, total) = planner.goalProgress(g);
+            final habits = (g['habitIds'] as List? ?? const []).cast<String>();
             final ids = (g['projectIds'] as List).cast<String>();
             return Panel(
               child: Column(
@@ -44,7 +45,7 @@ class Goals extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   LinearProgressIndicator(
-                    value: total == 0 ? 0 : done / total,
+                    value: planner.goalShare(g),
                     minHeight: 6,
                   ),
                   Text('$done of $total tasks'),
@@ -60,6 +61,23 @@ class Goals extends StatelessWidget {
                             'projectIds': [
                               ...ids.where((x) => x != p.id),
                               if (on) p.id,
+                            ],
+                          }),
+                        ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final h in deps.store.all('habit'))
+                        FilterChip(
+                          label: Text(h['name'] as String),
+                          selected: habits.contains(h['id']),
+                          onSelected: (on) => deps.store.put('goal', {
+                            ...g,
+                            'habitIds': [
+                              ...habits.where((x) => x != h['id']),
+                              if (on) h['id'],
                             ],
                           }),
                         ),

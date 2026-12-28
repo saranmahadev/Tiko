@@ -54,11 +54,10 @@ void main() {
   test('DEP-4 an if-then cue can ring', () {
     p.add('Stretch', {'ifThen': 'I close the laptop', 'cueAt': 1080});
     final n = notices(p.tasks(), p.now).first;
-    expect((n.at, n.title, n.body), (
-      DateTime(2026, 12, 28, 18),
-      'When I close the laptop',
-      'Stretch',
-    ));
+    expect(
+      (n.at, n.title, n.body),
+      (DateTime(2026, 12, 28, 18), 'When I close the laptop', 'Stretch'),
+    );
   });
 
   testWidgets('DEP-5 the month can be reviewed', (t) async {
@@ -110,7 +109,9 @@ void main() {
   test('DEP-9 estimates are corrected per project', () {
     final slow = p.addProject('Paperwork');
     for (var i = 0; i < 5; i++) {
-      p.complete(p.add('s', {'projectId': slow.id, 'estimate': 10, 'spent': 20}).id);
+      p.complete(
+        p.add('s', {'projectId': slow.id, 'estimate': 10, 'spent': 20}).id,
+      );
       p.complete(p.add('o', {'estimate': 10, 'spent': 10}).id);
       p.complete(p.add('o2', {'estimate': 10, 'spent': 10}).id);
     }

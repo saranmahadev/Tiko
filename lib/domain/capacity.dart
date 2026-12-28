@@ -5,8 +5,13 @@ import 'task.dart';
 const defaultEstimate = 30;
 
 /// Planned minutes, stretched by how far estimates usually miss.
-int plannedMinutes(Iterable<Task> tasks, {double factor = 1}) =>
-    (tasks.fold(0, (sum, t) => sum + (t.estimate ?? defaultEstimate)) * factor)
+int plannedMinutes(Iterable<Task> tasks, {double Function(Task)? factor}) =>
+    tasks
+        .fold(
+          0.0,
+          (sum, t) =>
+              sum + (t.estimate ?? defaultEstimate) * (factor?.call(t) ?? 1),
+        )
         .round();
 
 /// Open tasks that fit, best first, each with the reasons it was picked.

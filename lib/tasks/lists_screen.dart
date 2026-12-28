@@ -15,7 +15,15 @@ class ListsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Watch(deps, (context) {
     final planner = deps.planner;
-    final projects = planner.projects().toList();
+    final projects = planner
+        .projects()
+        .where(
+          (p) =>
+              planner.space.isEmpty ||
+              p.space.isEmpty ||
+              p.space == planner.space,
+        )
+        .toList();
     final areas = {for (final p in projects) p.area};
     return Screen(
       title: 'Lists',

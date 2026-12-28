@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../domain/day.dart';
+import '../domain/insight.dart';
 import '../domain/task.dart';
 import '../tasks/task_screen.dart';
 
@@ -294,7 +295,11 @@ class TaskRow extends StatelessWidget {
                 value: task.done,
                 onChanged: (v) {
                   planner.complete(task.id, done: v!);
-                  if (v) undoBar(context, deps, 'Done: ${task.title}');
+                  if (!v) return;
+                  final reward = deps.store.setting('rewards') == 'yes'
+                      ? rewardFor(deps.planner)
+                      : null;
+                  undoBar(context, deps, reward ?? 'Done: ${task.title}');
                 },
               ),
         title: Text(

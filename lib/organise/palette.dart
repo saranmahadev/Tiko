@@ -12,7 +12,9 @@ import '../insight/insight_screens.dart';
 import '../own/data_screen.dart';
 import '../plan/calendar.dart';
 import '../plan/goals.dart';
+import '../plan/monthly_review.dart';
 import '../plan/morning_plan.dart';
+import '../plan/suggested_day.dart';
 import '../plan/rituals.dart';
 import '../plan/views.dart';
 import '../plan/what_now.dart';
@@ -49,6 +51,8 @@ class _PaletteState extends State<Palette> {
       if (full) ...[
         ('Plan my day', open(MorningPlan(deps: deps))),
         ('What now?', open(WhatNow(deps: deps))),
+        ('Suggest a day', open(SuggestedDay(deps: deps))),
+        ('Monthly review', open(MonthlyReview(deps: deps))),
         ('Calendar', open(Calendar(deps: deps))),
         ('Board', open(Board(deps: deps))),
         ('Shutdown', open(Shutdown(deps: deps))),

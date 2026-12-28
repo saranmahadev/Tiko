@@ -6,6 +6,7 @@ import '../app/deps.dart';
 import '../data/life.dart';
 import '../domain/day.dart';
 import '../ui/common.dart';
+import 'focus_mode.dart';
 import 'timer_text.dart';
 
 /// A timer for one task. The start time is saved, so leaving is safe.
@@ -118,12 +119,26 @@ class _FocusScreenState extends State<FocusScreen> {
             },
             child: const Text('Start'),
           ),
-        ] else
+        ] else ...[
           FilledButton(
             key: const Key('stop'),
             onPressed: () => _stop(running),
             child: const Text('Stop and log'),
           ),
+          TextButton(
+            key: const Key('focus-mode'),
+            onPressed: () => push(
+              context,
+              FocusMode(
+                deps: deps,
+                title: task?.title ?? 'Open focus',
+                start: DateTime.fromMillisecondsSinceEpoch(running.$2),
+                length: running.$3,
+              ),
+            ),
+            child: const Text('Focus mode'),
+          ),
+        ],
         const Section('Logged'),
         for (final s in _life.sessions().take(8))
           ListTile(

@@ -121,6 +121,18 @@ class ProjectScreen extends StatelessWidget {
           ],
         ),
         Link(
+          'Space',
+          value: p.space.isEmpty ? 'Everywhere' : p.space,
+          onTap: () async {
+            final name = await askText(
+              context,
+              'Space, such as Work (empty for everywhere)',
+              initial: p.space,
+            );
+            if (name != null) planner.updateProject(id, {'space': name});
+          },
+        ),
+        Link(
           'Project notes',
           subtitle: p.notes.isEmpty ? null : p.notes,
           onTap: () async {

@@ -15,7 +15,11 @@ class AllTasks extends StatelessWidget {
     final by = store.setting('groupBy') ?? 'project';
     final sort = store.setting('sortBy') ?? 'mine';
     final open = deps.planner.tasks().where(
-      (t) => !t.closed && !t.event && t.parentId == null,
+      (t) =>
+          !t.closed &&
+          !t.event &&
+          t.parentId == null &&
+          deps.planner.inSpace(t),
     );
     return Screen(
       title: 'All tasks',

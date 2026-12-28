@@ -6,6 +6,7 @@ import 'calendar.dart';
 import 'goals.dart';
 import 'morning_plan.dart';
 import 'rituals.dart';
+import 'suggested_day.dart';
 import 'views.dart';
 import 'what_now.dart';
 
@@ -21,6 +22,7 @@ List<Widget> planLinks(BuildContext context, Deps deps) {
       spacing: 8,
       children: [
         chip('morning', 'Plan my day', MorningPlan(deps: deps)),
+        chip('suggest', 'Suggest a day', SuggestedDay(deps: deps)),
         chip('now', 'What now?', WhatNow(deps: deps)),
         chip('calendar', 'Calendar', Calendar(deps: deps)),
         chip('shutdown', 'Shutdown', Shutdown(deps: deps)),

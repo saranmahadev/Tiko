@@ -45,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
             for (final h in [2, 4, 6, 8, 10]) h * 60: minutes(h * 60),
           },
           value: deps.planner.freeMinutes,
-          onSelected: (v) => store.setSetting('freeMinutes', '$v'),
+          onSelected: (v) => deps.planner.setFreeMinutes(v!),
         ),
         const Section('Quiet hours'),
         Choices<String>(
@@ -58,6 +58,7 @@ class SettingsScreen extends StatelessWidget {
           value: quiet,
           onSelected: (v) => store.setSetting('quiet', v!),
         ),
+        toggle('rewards', 'Quiet rewards', 'rewards'),
         toggle('digest', 'Morning and evening summary', 'digest'),
         const Section('Keyboard'),
         const Text('N new task · / search · 1 to 4 switch tabs'),

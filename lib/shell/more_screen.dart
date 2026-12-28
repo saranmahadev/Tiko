@@ -7,6 +7,7 @@ import '../focus/journal.dart';
 import '../focus/routines.dart';
 import '../insight/insight_screens.dart';
 import '../own/data_screen.dart';
+import '../plan/monthly_review.dart';
 import '../own/lock_settings.dart';
 import '../settings/settings_screen.dart';
 import '../ui/common.dart';
@@ -53,6 +54,13 @@ class MoreScreen extends StatelessWidget {
             'Life timeline',
             Icons.timeline,
             LifeTimeline(deps: deps),
+          ),
+        if (full)
+          link(
+            'month',
+            'Monthly review',
+            Icons.event_note,
+            MonthlyReview(deps: deps),
           ),
         if (full)
           link(
