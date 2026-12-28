@@ -39,7 +39,11 @@ void main() {
 
   test('VW-3 a fixed time zone keeps the instant', () {
     final t = p.add('Stand-up', {'planned': '2027-01-05', 'zone': 330});
-    final at = reminderTime(t, {'from': 'planned', 'days': 0, 'at': 600}, null)!;
+    final at = reminderTime(t, {
+      'from': 'planned',
+      'days': 0,
+      'at': 600,
+    }, null)!;
     expect(at.toUtc(), DateTime.utc(2027, 1, 5, 4, 30));
   });
 
@@ -55,8 +59,11 @@ void main() {
   testWidgets('VW-5 all tasks can be grouped and sorted', (t) async {
     final home = p.addProject('Home');
     p.add('b', {'projectId': home.id, 'priority': 2});
-    p.add('a', {'priority': 1, 'tags': ['x']});
-    final by = group(p.tasks(), 'project', 'title', p);
+    p.add('a', {
+      'priority': 1,
+      'tags': ['x'],
+    });
+    final by = grouped(p.tasks(), 'project', 'title', p);
     expect(by.map((g) => (g.$1, g.$2.single.title)), [
       ('Home', 'b'),
       ('Inbox', 'a'),
@@ -102,13 +109,18 @@ void main() {
     expect(p.task(task.id)!.estimate, greaterThan(60));
     p.addEvent('Lunch', p.day, 720, 45);
     expect(p.slipped(), isEmpty);
+    p.shutdown('', null);
+    expect(p.tasks().last.planned, p.day);
+    p.update(task.id, {'planned': '2026-12-28'});
     h.now = DateTime(2026, 12, 29);
     expect(p.slipped().map((x) => x.title), ['Deep work']);
   });
 
   testWidgets('VW-8 the board groups by status, project or tag', (t) async {
     p.addProject('Home');
-    p.add('Paint', {'tags': ['diy']});
+    p.add('Paint', {
+      'tags': ['diy'],
+    });
     await h.start(t);
     await tapAndSettle(t, key('tab-Plan'));
     await tapAndSettle(t, key('plan-board'));
@@ -121,7 +133,10 @@ void main() {
 
   testWidgets('VW-9 the timeline names what a task waits for', (t) async {
     final a = p.add('Permit', {'deadline': '2026-12-30'});
-    p.add('Build', {'deadline': '2027-01-05', 'blockedBy': [a.id]});
+    p.add('Build', {
+      'deadline': '2027-01-05',
+      'blockedBy': [a.id],
+    });
     h.store.setSetting('mode', 'power');
     await h.start(t);
     await tapAndSettle(t, key('tab-Plan'));

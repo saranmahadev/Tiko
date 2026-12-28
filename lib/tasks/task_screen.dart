@@ -186,6 +186,28 @@ class TaskScreen extends StatelessWidget {
                 },
               ),
             ActionChip(
+              label: const Text('Pick…'),
+              onPressed: () async {
+                final date = await pickDay(context, planner.day);
+                if (date == null || !context.mounted) return;
+                final time = await showTimePicker(
+                  context: context,
+                  initialTime: const TimeOfDay(hour: 9, minute: 0),
+                );
+                if (time == null) return;
+                planner.snoozeUntil(
+                  id,
+                  DateTime(
+                    date.year,
+                    date.month,
+                    date.day,
+                    time.hour,
+                    time.minute,
+                  ),
+                );
+              },
+            ),
+            ActionChip(
               label: const Text('Someday'),
               onPressed: () => planner.update(id, {
                 'someday': true,

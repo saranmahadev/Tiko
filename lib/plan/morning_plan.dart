@@ -31,10 +31,11 @@ class _MorningPlanState extends State<MorningPlan> {
 
   @override
   Widget build(BuildContext context) {
-    final need = plannedMinutes(
-      _candidates.where((t) => _picked.contains(t.id)),
-      factor: _planner.estimateFactor,
-    );
+    final need = plannedMinutes([
+      ..._candidates.where((t) => _picked.contains(t.id)),
+      // Appointments take their time whatever else is picked.
+      ..._planner.tasks().where((t) => t.event && t.planned == _planner.day),
+    ], factor: _planner.estimateFactor);
     final free = _planner.freeMinutes;
     return Screen(
       title: 'Plan my day',

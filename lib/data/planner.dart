@@ -318,7 +318,10 @@ class Planner {
   List<Task> slipped() => tasks()
       .where(
         (t) =>
-            !t.closed && !t.someday && (plannedEnd(t)?.isBefore(day) ?? false),
+            !t.closed &&
+            !t.someday &&
+            !t.event &&
+            (plannedEnd(t)?.isBefore(day) ?? false),
       )
       .toList();
 
@@ -365,6 +368,42 @@ class Planner {
       ],
     }, 'Snooze');
   }
+
+  void snoozeUntil(String id, DateTime at) {
+    final t = task(id)!;
+    update(id, {
+      'planned': dayKey(at),
+      'loose': null,
+      'someday': null,
+      'reminders': [
+        ...t.reminders.where((r) => r['snooze'] != true),
+        {'on': dayKey(at), 'at': at.hour * 60 + at.minute, 'snooze': true},
+      ],
+    }, 'Snooze');
+  }
+
+  /// Changes only the next occurrence: it becomes its own task and the
+  /// series moves on.
+  void editOccurrence(String id, Map<String, dynamic> changes) =>
+      store.change('Edit one', () {
+        final t = task(id)!;
+        final copy = <String, dynamic>{
+          ...t.doc,
+          ...changes,
+          'id': store.newId(),
+          'seriesId': id,
+          'repeat': null,
+        }..removeWhere((_, v) => v == null);
+        store.put('task', copy);
+        skip(id);
+      });
+
+  void addEvent(String title, DateTime date, int at, int length) => add(title, {
+    'planned': dayKey(date),
+    'at': at,
+    'estimate': length,
+    'event': true,
+  });
 
   void addCountdown(String name, DateTime date) => store.put('countdown', {
     'id': store.newId(),
@@ -450,7 +489,7 @@ class Planner {
   /// Correction learnt from timed tasks.
   double get estimateFactor => estimateFactorOf(tasks());
 
-  List<Task> open() => tasks().where(available).toList();
+  List<Task> open() => tasks().where((t) => !t.event && available(t)).toList();
 
   /// Minutes planned on [d].
   int load(DateTime d) => plannedMinutes(
@@ -467,7 +506,7 @@ class Planner {
     for (final t in [...today(evening: false), ...today(evening: true)]) {
       final light = t.energy == 'low' || (t.estimate ?? defaultEstimate) <= 15;
       final due = t.deadline != null && !t.deadline!.isAfter(day);
-      if (!light && !due) {
+      if (!light && !due && !t.event) {
         update(t.id, {'planned': dayKey(addDays(day, 1))}, 'Low-energy day');
       }
     }
@@ -481,6 +520,7 @@ class Planner {
   /// Moves what is still open to tomorrow and notes how the day went.
   void shutdown(String line, int? mood) => store.change('Shutdown', () {
     for (final t in [...today(evening: false), ...today(evening: true)]) {
+      if (t.event) continue;
       update(t.id, {'planned': dayKey(addDays(day, 1))}, 'Shutdown');
     }
     writeJournal(day, line, mood);

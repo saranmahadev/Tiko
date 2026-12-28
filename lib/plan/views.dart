@@ -12,57 +12,113 @@ Widget _card(BuildContext context, Deps deps, Task t) => Panel(
   child: Text(t.title),
 );
 
-/// Columns by status; drag a card, or long-press to drag on touch.
-class Board extends StatelessWidget {
+/// Columns by status, project or tag; long-press a card to drag it.
+class Board extends StatefulWidget {
   const Board({super.key, required this.deps});
 
   final Deps deps;
 
-  static const _columns = {
-    'open': 'To do',
-    'doing': 'Doing',
-    'waiting': 'Waiting',
-    'done': 'Done',
+  @override
+  State<Board> createState() => _BoardState();
+}
+
+class _BoardState extends State<Board> {
+  String _by = 'status';
+
+  Deps get deps => widget.deps;
+
+  /// (id, label) of each column.
+  List<(String, String)> _columns(List<Task> tasks) => switch (_by) {
+    'project' => [
+      ('', 'Inbox'),
+      for (final p in deps.planner.projects()) (p.id, p.name),
+    ],
+    'tag' => [
+      ('', 'No tag'),
+      for (final tag in {for (final t in tasks) ...t.tags}) (tag, '#$tag'),
+    ],
+    _ => const [
+      ('open', 'To do'),
+      ('doing', 'Doing'),
+      ('waiting', 'Waiting'),
+      ('done', 'Done'),
+    ],
   };
+
+  bool _in(Task t, String column) => switch (_by) {
+    'project' => (t.projectId ?? '') == column,
+    'tag' => column.isEmpty ? t.tags.isEmpty : t.tags.contains(column),
+    _ => t.status == column,
+  };
+
+  void _move(String id, String column) {
+    final planner = deps.planner;
+    switch (_by) {
+      case 'project':
+        planner.update(id, {'projectId': column.isEmpty ? null : column});
+      case 'tag':
+        planner.update(id, {
+          'tags': column.isEmpty
+              ? null
+              : {column, ...planner.task(id)!.tags.skip(1)}.toList(),
+        });
+      default:
+        column == 'done'
+            ? planner.complete(id)
+            : planner.update(id, {'status': column, 'completedAt': null});
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Watch(deps, (context) {
-    final planner = deps.planner;
-    final tasks = planner.tasks().where((t) => !t.someday).toList();
+    final tasks = deps.planner
+        .tasks()
+        .where((t) => !t.someday && !t.event && (_by == 'status' || !t.closed))
+        .toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Board')),
-      body: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.all(12),
+      body: Column(
         children: [
-          for (final MapEntry(key: status, value: label) in _columns.entries)
-            DragTarget<String>(
-              onAcceptWithDetails: (d) => status == 'done'
-                  ? planner.complete(d.data)
-                  : planner.update(d.data, {
-                      'status': status,
-                      'completedAt': null,
-                    }),
-              builder: (context, over, _) => SizedBox(
-                width: 260,
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  children: [
-                    Section(label),
-                    for (final t
-                        in tasks.where((t) => t.status == status).take(50))
-                      LongPressDraggable<String>(
-                        data: t.id,
-                        feedback: SizedBox(
-                          width: 240,
-                          child: Material(child: _card(context, deps, t)),
-                        ),
-                        child: _card(context, deps, t),
+          Choices<String>(
+            options: const {
+              'status': 'Status',
+              'project': 'Project',
+              'tag': 'Tag',
+            },
+            value: _by,
+            onSelected: (v) => setState(() => _by = v!),
+          ),
+          Expanded(
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.all(12),
+              children: [
+                for (final (column, label) in _columns(tasks))
+                  DragTarget<String>(
+                    onAcceptWithDetails: (d) => _move(d.data, column),
+                    builder: (context, over, _) => SizedBox(
+                      width: 260,
+                      child: ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        children: [
+                          Section(label),
+                          for (final t
+                              in tasks.where((t) => _in(t, column)).take(50))
+                            LongPressDraggable<String>(
+                              data: t.id,
+                              feedback: SizedBox(
+                                width: 240,
+                                child: Material(child: _card(context, deps, t)),
+                              ),
+                              child: _card(context, deps, t),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-              ),
+                    ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -140,6 +196,11 @@ class Timeline extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(t.title),
+                    if (t.blockedBy.isNotEmpty)
+                      Text(
+                        'after ${[for (final b in t.blockedBy) ?planner.task(b)?.title].join(', ')}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     const SizedBox(height: 4),
                     Row(
                       children: [

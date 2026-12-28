@@ -112,7 +112,7 @@ class _TaskFormState extends State<TaskForm> {
     );
   }
 
-  void _save() {
+  Future<void> _save() async {
     final changes = {..._changes};
     final tags = changes['tags'];
     if (tags is String) {
@@ -124,7 +124,30 @@ class _TaskFormState extends State<TaskForm> {
     if (changes['title'] == null && changes.containsKey('title')) {
       changes.remove('title');
     }
-    widget.deps.planner.update(widget.id, changes);
+    var all = true;
+    if (_old.repeat != null && changes.isNotEmpty) {
+      final answer = await showDialog<bool>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('This task repeats. Change'),
+          children: [
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Only the next one'),
+            ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('All of them'),
+            ),
+          ],
+        ),
+      );
+      if (answer == null || !mounted) return;
+      all = answer;
+    }
+    all
+        ? widget.deps.planner.update(widget.id, changes)
+        : widget.deps.planner.editOccurrence(widget.id, changes);
     Navigator.pop(context);
   }
 
@@ -167,6 +190,14 @@ class _TaskFormState extends State<TaskForm> {
           title: const Text('In the evening'),
           value: _value('evening') as bool? ?? false,
           onChanged: (v) => _set('evening', v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Keep the time in this time zone'),
+          subtitle: const Text('For calls with other places'),
+          value: _value('zone') != null,
+          onChanged: (v) =>
+              _set('zone', v ? planner.now.timeZoneOffset.inMinutes : null),
         ),
         Link(
           'Repeat',

@@ -36,6 +36,15 @@ DateTime? reminderTime(Task t, Map<String, dynamic> r, Quiet? quiet) {
       minute = quiet.to;
     }
   }
+  if (t.zone case final zone?) {
+    return DateTime.utc(
+      on.year,
+      on.month,
+      on.day,
+      minute ~/ 60,
+      minute % 60,
+    ).subtract(Duration(minutes: zone)).toLocal();
+  }
   return DateTime(on.year, on.month, on.day, minute ~/ 60, minute % 60);
 }
 
@@ -74,4 +83,27 @@ List<Notice> notices(
   }
   out.sort((a, b) => a.at.compareTo(b.at));
   return out.take(limit).toList();
+}
+
+/// Morning and evening summaries for the coming week.
+List<Notice> digests(Iterable<Task> tasks, DateTime now) {
+  final today = dayOf(now);
+  final out = <Notice>[];
+  for (var i = 0; i < 7; i++) {
+    final d = addDays(today, i);
+    final count = tasks
+        .where((t) => !t.closed && !t.event && t.planned == d)
+        .length;
+    if (count == 0) continue;
+    for (final (slot, hour, body) in [
+      (1, 8, '$count planned today'),
+      (2, 20, '$count still open'),
+    ]) {
+      final at = DateTime(d.year, d.month, d.day, hour);
+      if (at.isAfter(now)) {
+        out.add(Notice(0x40000000 + i * 10 + slot, at, 'Tiko', body));
+      }
+    }
+  }
+  return out;
 }

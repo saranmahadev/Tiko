@@ -21,6 +21,12 @@ class Task {
 
   /// The person's own order; newer tasks come last by default.
   num get order => doc['order'] as num? ?? doc['createdAt'] as num? ?? 0;
+
+  /// A private appointment: it takes time but is not ticked off.
+  bool get event => doc['event'] as bool? ?? false;
+
+  /// Minutes from UTC, when the time is kept in one zone.
+  int? get zone => doc['zone'] as int?;
   String get section => doc['section'] as String? ?? '';
   String? get milestoneId => doc['milestoneId'] as String?;
   String get energy => doc['energy'] as String? ?? '';

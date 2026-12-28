@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/deps.dart';
 import '../organise/library_screens.dart';
 import '../ui/common.dart';
+import 'all_tasks.dart';
 import 'inbox_screen.dart';
 import 'project_screen.dart';
 
@@ -39,6 +40,11 @@ class ListsScreen extends StatelessWidget {
           icon: Icons.inbox_outlined,
           value: '${planner.inbox().length}',
           onTap: () => push(context, InboxScreen(deps: deps)),
+        ),
+        Link(
+          'All tasks',
+          icon: Icons.view_list_outlined,
+          onTap: () => push(context, AllTasks(deps: deps)),
         ),
         for (final area in areas) ...[
           Section(area),

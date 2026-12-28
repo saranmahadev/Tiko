@@ -58,6 +58,7 @@ class SettingsScreen extends StatelessWidget {
           value: quiet,
           onSelected: (v) => store.setSetting('quiet', v!),
         ),
+        toggle('digest', 'Morning and evening summary', 'digest'),
         const Section('Keyboard'),
         const Text('N new task · / search · 1 to 4 switch tabs'),
       ],

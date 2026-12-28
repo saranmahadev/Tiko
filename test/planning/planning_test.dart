@@ -49,8 +49,7 @@ void main() {
     await tapAndSettle(t, key('plan-calendar'));
     expect(find.text('30m'), findsOneWidget);
     await tapAndSettle(t, key('day-2026-12-28'));
-    expect(find.text('10:00'), findsOneWidget);
-    expect(find.text('Standup'), findsOneWidget);
+    expect(find.text('10:00  Standup'), findsOneWidget);
   });
 
   testWidgets('PLN-4 board, matrix, timeline, table and one thing', (t) async {

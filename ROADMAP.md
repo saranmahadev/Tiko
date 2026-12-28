@@ -16,7 +16,7 @@ Legend: `[x]` done, `[?]` needs a device, `[ ]` todo.
 | 7 Data ownership | 0.8.0 | Encrypted backup, export, importers, app lock | A backup restores everything on a fresh install | [x] |
 | 8 Android and polish | 0.9.0 | Notifications, widget, shortcuts, tile, share target, onboarding, accessibility, release | Release APK passes the permission check | [x] |
 | 9 Writing and order | 0.10.0 | Rich notes, ordering, sections, milestones, field types, palette | Notes tick, order sticks | [x] |
-| 10 Dates and views | 0.11.0 | Custom snooze, series edits, time zones, digests, list, calendars, events, board, timeline | Blocks move by drag | [ ] |
+| 10 Dates and views | 0.11.0 | Custom snooze, series edits, time zones, digests, list, calendars, events, board, timeline | Blocks move by drag | [x] |
 | 11 Depth and insight | 0.12.0 | Focus mode, shrink, goals, cues, monthly review, suggested day, rewards, spaces | A suggested day can be accepted | [ ] |
 | 12 Files and access | 0.13.0 | Attachments, snapshots, keys, swipes, font, guidelines | A snapshot restores with its files | [ ] |
 | 13 Sound and haptics | 0.14.0 | Cues across the app, sounds, settings | Every cue plays and can be turned off | [ ] |

@@ -19,12 +19,16 @@ class PhoneSync {
     final planner = deps.planner;
     // The notification shade and home screen are outside the app lock.
     final locked = (store.setting('lock.pin') ?? '').isNotEmpty;
-    final next = notices(
-      planner.tasks(),
-      store.clock(),
-      quiet: quietHours(store.setting('quiet')),
-      hideTitles: locked,
-    );
+    final next = [
+      ...notices(
+        planner.tasks(),
+        store.clock(),
+        quiet: quietHours(store.setting('quiet')),
+        hideTitles: locked,
+      ),
+      if (store.setting('digest') == 'yes')
+        ...digests(planner.tasks(), store.clock()),
+    ];
     final lines = locked
         ? <String>[]
         : [

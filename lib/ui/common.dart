@@ -283,15 +283,20 @@ class TaskRow extends StatelessWidget {
       child: ListTile(
         contentPadding: EdgeInsets.zero,
         horizontalTitleGap: 6,
-        leading: Checkbox(
-          key: Key('check-${task.title}'),
-          semanticLabel: 'Done ${task.title}',
-          value: task.done,
-          onChanged: (v) {
-            planner.complete(task.id, done: v!);
-            if (v) undoBar(context, deps, 'Done: ${task.title}');
-          },
-        ),
+        leading: task.event
+            ? const SizedBox(
+                width: 48,
+                child: Icon(Icons.event, semanticLabel: 'Event'),
+              )
+            : Checkbox(
+                key: Key('check-${task.title}'),
+                semanticLabel: 'Done ${task.title}',
+                value: task.done,
+                onChanged: (v) {
+                  planner.complete(task.id, done: v!);
+                  if (v) undoBar(context, deps, 'Done: ${task.title}');
+                },
+              ),
         title: Text(
           task.title,
           style: task.closed
