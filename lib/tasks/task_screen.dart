@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/deps.dart';
 import '../data/planner.dart';
 import '../domain/day.dart';
+import '../focus/focus_screen.dart';
 import '../plan/unstick.dart';
 import '../ui/common.dart';
 import 'task_form.dart';
@@ -48,6 +49,14 @@ class TaskScreen extends StatelessWidget {
       ],
       children: [
         TaskRow(deps, t, showDay: true),
+        OutlinedButton.icon(
+          key: const Key('focus'),
+          onPressed: () => push(context, FocusScreen(deps: deps, taskId: id)),
+          icon: const Icon(Icons.timer_outlined),
+          label: Text(
+            t.spent == 0 ? 'Focus' : 'Focus · ${minutes(t.spent)} logged',
+          ),
+        ),
         if (meta.isNotEmpty)
           Text(meta, style: Theme.of(context).textTheme.bodySmall),
         if (t.notes.isNotEmpty)

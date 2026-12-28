@@ -5,7 +5,7 @@ import '../capture/add_sheet.dart';
 import '../dates/upcoming_screen.dart';
 import '../tasks/lists_screen.dart';
 import '../tasks/today_screen.dart';
-import '../ui/common.dart';
+import 'more_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.deps});
@@ -28,7 +28,7 @@ class _AppShellState extends State<AppShell> {
         0 => TodayScreen(deps: widget.deps),
         1 => UpcomingScreen(deps: widget.deps),
         2 => ListsScreen(deps: widget.deps),
-        _ => Screen(title: _tabs[_tab], children: const []),
+        _ => MoreScreen(deps: widget.deps),
       },
     ),
     floatingActionButton: FloatingActionButton(

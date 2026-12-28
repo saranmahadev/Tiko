@@ -1,0 +1,38 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app/deps.dart';
+import '../focus/focus_screen.dart';
+import '../focus/habits.dart';
+import '../focus/journal.dart';
+import '../focus/routines.dart';
+import '../ui/common.dart';
+
+class MoreScreen extends StatelessWidget {
+  const MoreScreen({super.key, required this.deps});
+
+  final Deps deps;
+
+  @override
+  Widget build(BuildContext context) => Watch(deps, (context) {
+    Widget link(String id, String label, IconData icon, Widget screen) => Link(
+      label,
+      key: Key(id),
+      icon: icon,
+      onTap: () => push(context, screen),
+    );
+    return Screen(
+      title: 'More',
+      children: [
+        link(
+          'focus-timer',
+          'Focus',
+          Icons.timer_outlined,
+          FocusScreen(deps: deps),
+        ),
+        link('habits', 'Habits', Icons.repeat, Habits(deps: deps)),
+        link('routines', 'Routines', Icons.playlist_play, Routines(deps: deps)),
+        link('journal', 'Journal', Icons.book_outlined, Journal(deps: deps)),
+      ],
+    );
+  });
+}

@@ -2,7 +2,7 @@ name: tiko
 description: "Offline-first personal task manager."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 0.5.0+5
+version: 0.6.0+6
 
 environment:
   sdk: ^3.14.4
