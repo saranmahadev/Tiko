@@ -2,7 +2,7 @@
 
 Personal task management that is complete in itself. No third-party integrations, one user, your data.
 
-Draft 1, 28 December 2026. Status: for your review.
+Draft 2, 28 December 2026. Status: for your review.
 
 ## The short version
 
@@ -78,7 +78,7 @@ These are what make Tiko different. Everything after this section is needed to b
 | ID | Feature | What it does | Phase |
 |---|---|---|---|
 | C1 | Quick add | Global shortcut and button, available on every screen | P1 |
-| C2 | Natural language entry | "Pay rent every 1st 9am #home p1 30m", parsed on device | P1 |
+| C2 | Guided entry and quick forms | A sentence with tappable slots (when, how long, where, priority), or a short form for bills, errands, calls and habits. No syntax to learn | P1 |
 | C3 | Inbox | Unsorted landing place with one-key triage | P1 |
 | C4 | Bulk paste | Paste many lines, get many tasks and subtasks | P1 |
 | C5 | Voice capture | Record and transcribe on device; keeps the audio | P3 |
