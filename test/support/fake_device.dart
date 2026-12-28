@@ -16,6 +16,10 @@ class FakeDevice implements Device {
   (String, Uint8List)? attachment;
   @override
   Future<(String, Uint8List)?> pickFile() async => attachment;
+  final cues = <(String?, String?)>[];
+  @override
+  Future<void> feedback(String? sound, String? touch) async =>
+      cues.add((sound, touch));
   bool ambientOn = false;
   @override
   Future<void> ambient(bool on) async => ambientOn = on;

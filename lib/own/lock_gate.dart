@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../data/lock.dart';
 
@@ -84,6 +85,7 @@ class _LockGateState extends State<LockGate> {
       _blockedUntil = now.add(const Duration(seconds: 30));
       _misses = 0;
     }
+    widget.deps.cues.play(Cue.error);
     setState(() => _error = 'That PIN is not right.');
   }
 

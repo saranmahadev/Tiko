@@ -19,7 +19,7 @@ Legend: `[x]` done, `[?]` needs a device, `[ ]` todo.
 | 10 Dates and views | 0.11.0 | Custom snooze, series edits, time zones, digests, list, calendars, events, board, timeline | Blocks move by drag | [x] |
 | 11 Depth and insight | 0.12.0 | Focus mode, shrink, goals, cues, monthly review, suggested day, rewards, spaces | A suggested day can be accepted | [x] |
 | 12 Files and access | 0.13.0 | Attachments, snapshots, keys, swipes, font, guidelines | A snapshot restores with its files | [x] |
-| 13 Sound and haptics | 0.14.0 | Cues across the app, sounds, settings | Every cue plays and can be turned off | [ ] |
+| 13 Sound and haptics | 0.14.0 | Cues across the app, sounds, settings | Every cue plays and can be turned off | [x] |
 
 ## Checkpoint: device testing
 - [ ] Walk every `[?]` item on a real phone, then `v1.0.0`

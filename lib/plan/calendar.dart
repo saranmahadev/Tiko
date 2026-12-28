@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../domain/day.dart';
 import '../domain/task.dart';
@@ -291,9 +292,11 @@ class _BlockState extends State<_Block> {
               key: Key('block-${t.title}'),
               onTap: () =>
                   push(context, TaskScreen(deps: widget.deps, id: t.id)),
+              onLongPressStart: (_) => widget.deps.cues.play(Cue.pick),
               onLongPressMoveUpdate: (d) =>
                   setState(() => _moved = d.offsetFromOrigin.dy),
               onLongPressEnd: (_) {
+                widget.deps.cues.play(Cue.drop);
                 final at = (t.at! + _snap(_moved)).clamp(0, 23 * 60 + 45);
                 setState(() => _moved = 0);
                 planner.update(t.id, {'at': at}, 'Move block');

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../data/backup.dart';
 import '../data/transfer.dart';
@@ -39,6 +40,7 @@ class DataScreen extends StatelessWidget {
       await restoreBackup(deps.store, file, pass);
       if (context.mounted) say(context, 'Restored');
     } on BackupError catch (e) {
+      deps.cues.play(Cue.error);
       if (context.mounted) say(context, e.message);
     }
   }

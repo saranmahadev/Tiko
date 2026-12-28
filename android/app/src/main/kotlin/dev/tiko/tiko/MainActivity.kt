@@ -7,6 +7,7 @@ import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.os.CancellationSignal
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
@@ -29,8 +30,45 @@ class MainActivity : FlutterActivity() {
     private var pendingNotify: MethodChannel.Result? = null
     private var launchAction: String? = null
 
+    private val sounds by lazy { Sounds(this) }
+
+    private fun touch(pattern: String) {
+        val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        // The view honours the system's touch feedback setting.
+        window.decorView.performHapticFeedback(
+            when (pattern) {
+                "tick" -> HapticFeedbackConstants.CLOCK_TICK
+                "confirm" ->
+                    if (modern) HapticFeedbackConstants.CONFIRM
+                    else HapticFeedbackConstants.VIRTUAL_KEY
+                "reject" ->
+                    if (modern) HapticFeedbackConstants.REJECT
+                    else HapticFeedbackConstants.LONG_PRESS
+                "heavy", "longPress" -> HapticFeedbackConstants.LONG_PRESS
+                else -> HapticFeedbackConstants.VIRTUAL_KEY
+            },
+        )
+    }
+
+    override fun onStart() {
+        super.onStart()
+        sounds.resume()
+    }
+
+    override fun onStop() {
+        sounds.pause()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        sounds.release()
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Loaded early so the first cue is not lost.
+        sounds
         if (savedInstanceState == null) launchAction = actionOf(intent)
     }
 
@@ -64,6 +102,15 @@ class MainActivity : FlutterActivity() {
                             .setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, call.argument<String>("text"))
                         startActivity(Intent.createChooser(send, null))
+                        result.success(null)
+                    }
+                    "feedback" -> {
+                        call.argument<String>("sound")?.let { sounds.play(it) }
+                        call.argument<String>("touch")?.let { touch(it) }
+                        result.success(null)
+                    }
+                    "ambient" -> {
+                        sounds.ambient(call.argument<Boolean>("on") == true)
                         result.success(null)
                     }
                     "openLink" -> {

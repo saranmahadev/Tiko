@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../domain/task.dart';
 import 'common.dart';
@@ -15,6 +16,8 @@ class TaskReorder extends StatelessWidget {
   Widget build(BuildContext context) => ReorderableListView(
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
+    onReorderStart: (_) => deps.cues.play(Cue.pick),
+    onReorderEnd: (_) => deps.cues.play(Cue.drop),
     onReorderItem: (from, to) => deps.planner.reorder(tasks, from, to),
     children: [
       for (final t in tasks)

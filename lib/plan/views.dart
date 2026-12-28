@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../domain/capacity.dart';
 import '../domain/day.dart';
@@ -106,6 +107,8 @@ class _BoardState extends State<Board> {
                               in tasks.where((t) => _in(t, column)).take(50))
                             LongPressDraggable<String>(
                               data: t.id,
+                              onDragStarted: () => deps.cues.play(Cue.pick),
+                              onDragEnd: (_) => deps.cues.play(Cue.drop),
                               feedback: SizedBox(
                                 width: 240,
                                 child: Material(child: _card(context, deps, t)),

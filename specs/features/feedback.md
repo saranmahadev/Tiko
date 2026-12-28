@@ -2,11 +2,11 @@
 
 Purpose: Short, quiet confirmation of what happened. Original sounds made by `tool/make_sounds.py`.
 
-- [ ] FBK-1 Every cue has a sound and a touch pattern
-- [ ] FBK-2 Actions play their cue
-- [ ] FBK-3 Sound and haptics can be turned off separately
-- [ ] FBK-4 No sounds during quiet hours
-- [ ] FBK-5 Sounds are short, quiet files generated in the repository
+- [x] FBK-1 Every cue has a sound and a touch pattern
+- [x] FBK-2 Actions play their cue
+- [x] FBK-3 Sound and haptics can be turned off separately
+- [x] FBK-4 No sounds during quiet hours
+- [x] FBK-5 Sounds are short, quiet files generated in the repository
 - [?] FBK-6 Sounds and haptics feel right on a phone, and follow silent mode
 
 ## Cues

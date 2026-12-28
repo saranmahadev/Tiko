@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../data/life.dart';
 import '../domain/outline.dart';
@@ -129,6 +130,7 @@ class _RunRoutineState extends State<RunRoutine> {
   @override
   void initState() {
     super.initState();
+    widget.deps.cues.play(Cue.start);
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
   }
 
@@ -153,6 +155,10 @@ class _RunRoutineState extends State<RunRoutine> {
           if (done) {
             Navigator.pop(context);
           } else {
+            // The press that ends the last step rings.
+            if (_step == widget.steps.length - 1) {
+              widget.deps.cues.play(Cue.finish);
+            }
             setState(() {
               _step++;
               _since = widget.deps.store.clock();

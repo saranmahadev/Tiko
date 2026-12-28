@@ -46,14 +46,16 @@ class Life {
     int perWeek = 7,
   }) {
     final id = store.newId();
-    store.put('habit', {
-      'id': id,
-      'name': name,
-      'measure': measure,
-      'target': target,
-      'perWeek': perWeek,
-      'days': <String, dynamic>{},
-      'rest': <String>[],
+    store.change('Add habit', () {
+      store.put('habit', {
+        'id': id,
+        'name': name,
+        'measure': measure,
+        'target': target,
+        'perWeek': perWeek,
+        'days': <String, dynamic>{},
+        'rest': <String>[],
+      });
     });
     return id;
   }
@@ -69,10 +71,15 @@ class Life {
   bool resting(Doc habit, DateTime d) =>
       (habit['rest'] as List).contains(dayKey(d));
 
-  void mark(String id, DateTime d, int value) => store.put('habit', {
-    ...habit(id),
-    'days': {...habit(id)['days'] as Map, dayKey(d): value},
-  });
+  void mark(String id, DateTime d, int value) {
+    final done = value >= (habit(id)['target'] as int);
+    store.change(done ? 'Complete habit' : 'Mark habit', () {
+      store.put('habit', {
+        ...habit(id),
+        'days': {...habit(id)['days'] as Map, dayKey(d): value},
+      });
+    });
+  }
 
   /// Turns a rest day on or off.
   void rest(String id, DateTime d) {

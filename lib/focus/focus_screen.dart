@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../data/life.dart';
 import '../domain/day.dart';
@@ -23,6 +24,9 @@ class FocusScreen extends StatefulWidget {
 class _FocusScreenState extends State<FocusScreen> {
   late final _life = Life(widget.deps.store);
   Timer? _tick;
+
+  /// Start time of the session already rung.
+  int? _rung;
   String _mode = 'Pomodoro';
   int _length = 25;
 
@@ -39,7 +43,17 @@ class _FocusScreenState extends State<FocusScreen> {
   void initState() {
     super.initState();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_running != null) setState(() {});
+      final running = _running;
+      if (running == null) return;
+      final (_, start, length) = running;
+      final over =
+          length > 0 &&
+          deps.store.clock().millisecondsSinceEpoch >= start + length * 60000;
+      if (over && _rung != start) {
+        _rung = start;
+        deps.cues.play(Cue.finish);
+      }
+      setState(() {});
     });
   }
 
@@ -115,6 +129,7 @@ class _FocusScreenState extends State<FocusScreen> {
                 'focus',
                 '$taskId|${deps.store.clock().millisecondsSinceEpoch}|$length',
               );
+              deps.cues.play(Cue.start);
               setState(() {});
             },
             child: const Text('Start'),

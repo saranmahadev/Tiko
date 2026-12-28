@@ -20,6 +20,9 @@ abstract class Device {
   /// A quiet looping background sound for focus.
   Future<void> ambient(bool on);
 
+  /// A short sound and a touch pattern; either may be left out.
+  Future<void> feedback(String? sound, String? touch);
+
   /// Blocks screenshots and the app-switcher preview.
   Future<void> setSecure(bool on);
   Future<bool> biometricsAvailable();
@@ -53,6 +56,9 @@ class AndroidDevice implements Device {
   @override
   Future<void> openLink(String url) =>
       _channel.invokeMethod('openLink', {'url': url});
+  @override
+  Future<void> feedback(String? sound, String? touch) =>
+      _channel.invokeMethod('feedback', {'sound': sound, 'touch': touch});
   @override
   Future<void> ambient(bool on) => _channel.invokeMethod('ambient', {'on': on});
   @override

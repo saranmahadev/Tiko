@@ -39,8 +39,6 @@ void main() {
 
   testWidgets('FBK-2 actions play their cue', (t) async {
     await h.start(t);
-    final deps = h.deps();
-    deps.listen();
     Cue? last() => Cue.values
         .where((c) => (c.sound, c.touch) == (heard().last.$1, heard().last.$2))
         .firstOrNull;
@@ -93,7 +91,7 @@ void main() {
   });
 
   test('FBK-3 sound and haptics turn off separately', () {
-    final deps = h.deps();
+    final deps = h.deps;
     h.store.setSetting('sound', 'off');
     deps.cues.play(Cue.add);
     h.store.setSetting('sound', 'on');
@@ -105,19 +103,18 @@ void main() {
 
   test('FBK-4 quiet hours mute sounds but keep touch', () {
     h.store.setSetting('quiet', '540-600');
-    h.deps().cues.play(Cue.add);
+    h.deps.cues.play(Cue.add);
     expect(heard(), [(null, 'light')]);
     h.now = DateTime(2026, 12, 28, 10);
-    h.deps().cues.play(Cue.add);
+    h.deps.cues.play(Cue.add);
     expect(heard().last, ('add', 'light'));
   });
 
   test('FBK-5 sounds are short, quiet and made here', () {
     expect(File('tool/make_sounds.py').existsSync(), isTrue);
     for (final cue in Cue.values.where((c) => c.sound != null)) {
-      final bytes = File(
-        'android/app/src/main/res/raw/${cue.sound}.wav',
-      ).readAsBytesSync();
+      final bytes = File('android/app/src/main/res/raw/${cue.sound}.wav')
+          .readAsBytesSync();
       final data = ByteData.sublistView(bytes);
       final rate = data.getUint32(24, Endian.little);
       final samples = (bytes.length - 44) ~/ 2;

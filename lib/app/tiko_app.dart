@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'cues.dart';
 import '../design/theme.dart';
 import '../own/lock_gate.dart';
 import '../settings/welcome.dart';
@@ -28,6 +29,7 @@ class _TikoAppState extends State<TikoApp> {
   void initState() {
     super.initState();
     deps.store.addListener(_sync.run);
+    deps.listen();
     deps.snapshots?.takeIfDue();
     // The day may have changed while the app was away.
     _lifecycle = AppLifecycleListener(
@@ -78,7 +80,10 @@ class _TikoAppState extends State<TikoApp> {
         data: MediaQuery.of(context).copyWith(
           disableAnimations: still || MediaQuery.disableAnimationsOf(context),
         ),
-        child: LockGate(deps: deps, child: child!),
+        child: CueScope(
+          cues: deps.cues,
+          child: LockGate(deps: deps, child: child!),
+        ),
       ),
       home: store.setting('onboarded') == 'yes'
           ? AppShell(deps: deps)

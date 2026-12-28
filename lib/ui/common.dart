@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app/cues.dart';
 import '../app/deps.dart';
 import '../data/keys.dart';
 import '../domain/day.dart';
@@ -119,6 +120,7 @@ class Choices<T> extends StatelessWidget {
           label: Text(label),
           selected: value == k,
           onSelected: (on) {
+            Cues.tick(context);
             if (on) onSelected(k);
             if (!on && clearable) onSelected(null);
           },

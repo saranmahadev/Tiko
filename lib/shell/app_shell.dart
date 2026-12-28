@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../capture/add_sheet.dart';
 import '../data/keys.dart';
@@ -113,7 +114,10 @@ class _AppShellState extends State<AppShell> {
           ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
+            onDestinationSelected: (i) {
+              widget.deps.cues.play(Cue.tap);
+              setState(() => _tab = i);
+            },
             destinations: [
               for (final MapEntry(key: name, value: icon) in _tabs.entries)
                 NavigationDestination(

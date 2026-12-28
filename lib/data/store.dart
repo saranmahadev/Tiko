@@ -27,6 +27,9 @@ class Store extends ChangeNotifier {
   final _undo = <(String, List<(String, String, Doc?)>)>[];
   List<(String, String, Doc?)>? _open;
 
+  /// Told the label of each step, for sounds and haptics.
+  void Function(String label)? onStep;
+
   static final _random = Random.secure();
   static String _randomId() =>
       List.generate(12, (_) => _random.nextInt(36).toRadixString(36)).join();
@@ -55,6 +58,7 @@ class Store extends ChangeNotifier {
       _undo.add((label, before));
       if (_undo.length > 50) _undo.removeAt(0);
       notifyListeners();
+      onStep?.call(label);
     }
     return result;
   }
@@ -92,6 +96,7 @@ class Store extends ChangeNotifier {
     final (label, before) = _undo.removeLast();
     db.batch(() => _restore(before));
     notifyListeners();
+    onStep?.call('Undo');
     return label;
   }
 

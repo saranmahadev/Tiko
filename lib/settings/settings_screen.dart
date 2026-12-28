@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../data/keys.dart';
 import '../domain/day.dart';
@@ -19,7 +20,10 @@ class SettingsScreen extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       title: Text(label),
       value: store.setting(key) == 'yes',
-      onChanged: (v) => store.setSetting(key, v ? 'yes' : 'no'),
+      onChanged: (v) {
+        deps.cues.play(Cue.tap);
+        store.setSetting(key, v ? 'yes' : 'no');
+      },
     );
     final quiet = store.setting('quiet') ?? '';
     return Screen(
@@ -66,6 +70,20 @@ class SettingsScreen extends StatelessWidget {
           value: quiet,
           onSelected: (v) => store.setSetting('quiet', v!),
         ),
+        for (final (key, label) in const [
+          ('sound', 'Sounds'),
+          ('haptics', 'Haptics'),
+        ])
+          SwitchListTile(
+            key: Key(key),
+            contentPadding: EdgeInsets.zero,
+            title: Text(label),
+            value: store.setting(key) != 'off',
+            onChanged: (v) {
+              store.setSetting(key, v ? 'on' : 'off');
+              deps.cues.play(Cue.complete);
+            },
+          ),
         toggle('rewards', 'Quiet rewards', 'rewards'),
         toggle('digest', 'Morning and evening summary', 'digest'),
         for (final (side, label, fallback) in const [

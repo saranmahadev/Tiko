@@ -1,3 +1,4 @@
+import 'cues.dart';
 import '../data/planner.dart';
 import '../data/store.dart';
 import '../data/vault.dart';
@@ -11,6 +12,11 @@ class Deps {
     this.pinRounds = 120000,
     this.snapshots,
   });
+
+  late final cues = Cues(this);
+
+  /// Sounds and haptics follow what is done to the data.
+  void listen() => store.onStep = cues.step;
 
   /// Null where no snapshots are kept.
   final Snapshots? snapshots;
