@@ -207,8 +207,27 @@ class _AddSheetState extends State<AddSheet> {
   Widget build(BuildContext context) =>
       Guard(dirty: () => _title.text.trim().isNotEmpty, child: _sheet(context));
 
-  Widget _sheet(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+  // The button sits outside the scroll, so the keyboard never hides it.
+  Widget _sheet(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(child: _fields(context)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            key: const Key('save'),
+            onPressed: _save,
+            child: Text(_form ? 'Save ${_kind.toLowerCase()}' : 'Add task'),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _fields(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -264,15 +283,6 @@ class _AddSheetState extends State<AddSheet> {
           ),
         ],
         ..._hints(),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            key: const Key('save'),
-            onPressed: _save,
-            child: Text(_form ? 'Save ${_kind.toLowerCase()}' : 'Add task'),
-          ),
-        ),
       ],
     ),
   );

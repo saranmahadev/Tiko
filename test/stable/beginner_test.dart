@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -430,5 +429,18 @@ void main() {
     await tapAndSettle(t, key('samples'));
     await tapAndSettle(t, text('Continue'));
     expect(key('offer-summary-yes'), findsNothing);
+  });
+
+  testWidgets('STB-9 the add button stays above the keyboard', (t) async {
+    await h.start(t);
+    t.view.physicalSize = const Size(320, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpAndSettle();
+    await tapAndSettle(t, key('add'));
+    t.view.viewInsets = const FakeViewPadding(bottom: 250);
+    await t.pumpAndSettle();
+    expect(key('save').hitTestable(), findsOneWidget);
+    expect(t.getBottomLeft(key('save')).dy, lessThanOrEqualTo(390));
   });
 }
