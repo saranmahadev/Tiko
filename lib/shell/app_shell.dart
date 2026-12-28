@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
+import '../capture/add_sheet.dart';
+import '../tasks/lists_screen.dart';
+import '../tasks/today_screen.dart';
+import '../ui/common.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.deps});
@@ -17,16 +21,18 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        key: Key('screen-${_tabs[_tab]}'),
-        child: Text(_tabs[_tab]),
-      ),
+    body: KeyedSubtree(
+      key: Key('screen-${_tabs[_tab]}'),
+      child: switch (_tab) {
+        0 => TodayScreen(deps: widget.deps),
+        2 => ListsScreen(deps: widget.deps),
+        _ => Screen(title: _tabs[_tab], children: const []),
+      },
     ),
     floatingActionButton: FloatingActionButton(
       key: const Key('add'),
       tooltip: 'Add a task',
-      onPressed: () {},
+      onPressed: () => showAddSheet(context, widget.deps),
       child: const Icon(Icons.add),
     ),
     bottomNavigationBar: NavigationBar(

@@ -37,6 +37,18 @@ class Harness {
 }
 
 Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+  // Lists build lazily, so scroll until the widget exists.
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
+  }
   await tester.ensureVisible(finder.first);
   await tester.pump();
   await tester.tap(finder.first);

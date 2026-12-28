@@ -22,7 +22,9 @@ void main() {
     expect(task.priority, 1);
   });
 
-  testWidgets('TSK-2 a bill form asks for amount and repeats monthly', (t) async {
+  testWidgets('TSK-2 a bill form asks for amount and repeats monthly', (
+    t,
+  ) async {
     final h = Harness();
     await h.start(t);
     await tapAndSettle(t, find.byKey(const Key('add')));
@@ -55,7 +57,10 @@ void main() {
     final saved = planner.task(task.id)!;
     expect(saved.notes, 'Form 16');
     expect(saved.tags, ['money', 'work/tax']);
-    expect((saved.energy, saved.place, saved.status), ('high', 'Desk', 'waiting'));
+    expect(
+      (saved.energy, saved.place, saved.status),
+      ('high', 'Desk', 'waiting'),
+    );
   });
 
   test('TSK-4 bulk add makes subtasks from indented lines', () {

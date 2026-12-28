@@ -7,7 +7,7 @@ Legend: `[x]` done, `[?]` needs a device, `[ ]` todo.
 | Phase | Release | Work | Exit gate | Status |
 |---|---|---|---|---|
 | 0 Foundation | 0.1.0 | Theme, font, encrypted store, shell, no-network guard | Builds; the database is unreadable without its key | [x] |
-| 1 Tasks and capture | 0.2.0 | Guided entry, quick forms, bulk add, inbox, detail, subtasks, projects, tags, priority, estimate | A task goes from guided entry to done without typing syntax | [ ] |
+| 1 Tasks and capture | 0.2.0 | Guided entry, quick forms, bulk add, inbox, detail, subtasks, projects, tags, priority, estimate | A task goes from guided entry to done without typing syntax | [x] |
 | 2 Dates and recovery | 0.3.0 | Start, planned and deadline dates, repeats, reminders, snooze, upcoming, Fresh Start | Slipped tasks are re-planned in one screen; repeats land on the right day | [ ] |
 | 3 Organise and find | 0.4.0 | Search, query filters, bulk edit, someday, templates, sequential and blocked, history, undo, trash | Any change can be undone; a saved filter finds the right tasks | [ ] |
 | 4 Plan the day | 0.5.0 | Honest Day, morning plan, views, What now, stuck tasks, if-then, shutdown, reviews, goals | Capacity warns before overbooking | [ ] |
