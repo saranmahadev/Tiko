@@ -69,8 +69,18 @@ void main() {
     for (final tab in ['Plan', 'Lists', 'More']) {
       await tap(t, key('tab-$tab'));
     }
+    // The last entry on More can be below the screen.
+    await t.scrollUntilVisible(
+      key('settings'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tap(t, key('settings'));
-    await until(t, find.text('Sounds'));
+    await t.scrollUntilVisible(
+      find.text('Sounds'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     debugPrint('E2E: settings');
     expect(t.takeException(), isNull);
   }, timeout: const Timeout(Duration(minutes: 25)));
