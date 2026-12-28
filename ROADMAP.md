@@ -10,7 +10,7 @@ Legend: `[x]` done, `[?]` needs a device, `[ ]` todo.
 | 1 Tasks and capture | 0.2.0 | Guided entry, quick forms, bulk add, inbox, detail, subtasks, projects, tags, priority, estimate | A task goes from guided entry to done without typing syntax | [x] |
 | 2 Dates and recovery | 0.3.0 | Start, planned and deadline dates, repeats, reminders, snooze, upcoming, Fresh Start | Slipped tasks are re-planned in one screen; repeats land on the right day | [x] |
 | 3 Organise and find | 0.4.0 | Search, query filters, bulk edit, someday, templates, sequential and blocked, history, undo, trash | Any change can be undone; a saved filter finds the right tasks | [x] |
-| 4 Plan the day | 0.5.0 | Honest Day, morning plan, views, What now, stuck tasks, if-then, shutdown, reviews, goals | Capacity warns before overbooking | [ ] |
+| 4 Plan the day | 0.5.0 | Honest Day, morning plan, views, What now, stuck tasks, if-then, shutdown, reviews, goals | Capacity warns before overbooking | [x] |
 | 5 Focus and habits | 0.6.0 | Timer, time tracking, habits, routines, journal | Focus time shows on the task; a rest day keeps a streak | [ ] |
 | 6 Insight | 0.7.0 | Trends, estimate factor, best hours, year, life timeline, suggestions | Every total matches the underlying records | [ ] |
 | 7 Data ownership | 0.8.0 | Encrypted backup, export, importers, app lock | A backup restores everything on a fresh install | [ ] |

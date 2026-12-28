@@ -1,3 +1,4 @@
+import '../domain/capacity.dart';
 import '../domain/day.dart';
 import '../domain/outline.dart';
 import '../domain/query.dart';
@@ -387,6 +388,74 @@ class Planner {
       for (final d in days.keys.toList()..sort((a, b) => b.compareTo(a)))
         (d, days[d]!),
     ];
+  }
+
+  /// Free minutes in a day, as set by the person.
+  int get freeMinutes =>
+      int.tryParse(store.setting('freeMinutes') ?? '') ?? 360;
+
+  /// Correction learnt from timed tasks.
+  double get estimateFactor => 1;
+
+  List<Task> open() => tasks().where(available).toList();
+
+  /// Minutes planned on [d].
+  int load(DateTime d) => plannedMinutes(
+    tasks().where((t) => !t.closed && t.loose == null && t.planned == d),
+    factor: estimateFactor,
+  );
+
+  /// Postponed three times or more.
+  List<Task> stuck() =>
+      tasks().where((t) => !t.closed && t.postponed >= 3).toList();
+
+  /// Keeps today's deadlines and light tasks; the rest wait until tomorrow.
+  void lowEnergyDay() => store.change('Low-energy day', () {
+    for (final t in [...today(evening: false), ...today(evening: true)]) {
+      final light = t.energy == 'low' || (t.estimate ?? defaultEstimate) <= 15;
+      final due = t.deadline != null && !t.deadline!.isAfter(day);
+      if (!light && !due) {
+        update(t.id, {'planned': dayKey(addDays(day, 1))}, 'Low-energy day');
+      }
+    }
+  });
+
+  Doc? journal(DateTime d) => store.get('journal', dayKey(d));
+
+  void writeJournal(DateTime d, String text, int? mood) =>
+      store.put('journal', {'id': dayKey(d), 'text': text, 'mood': ?mood});
+
+  /// Moves what is still open to tomorrow and notes how the day went.
+  void shutdown(String line, int? mood) => store.change('Shutdown', () {
+    for (final t in [...today(evening: false), ...today(evening: true)]) {
+      update(t.id, {'planned': dayKey(addDays(day, 1))}, 'Shutdown');
+    }
+    writeJournal(day, line, mood);
+  });
+
+  /// Projects with open tasks but none scheduled from today on.
+  List<Project> stalled() => projects().where((p) {
+    final open = inProject(p.id).where((t) => !t.closed).toList();
+    return open.isNotEmpty &&
+        !open.any(
+          (t) =>
+              (t.planned != null && !t.planned!.isBefore(day)) ||
+              (t.deadline != null && !t.deadline!.isBefore(day)),
+        );
+  }).toList();
+
+  void addGoal(String name, String why, List<String> projectIds) => store.put(
+    'goal',
+    {'id': store.newId(), 'name': name, 'why': why, 'projectIds': projectIds},
+  );
+
+  /// Done and total tasks across the goal's projects.
+  (int, int) goalProgress(Doc goal) {
+    final ids = (goal['projectIds'] as List).toSet();
+    final mine = tasks().where(
+      (t) => ids.contains(t.projectId) && t.status != 'dropped',
+    );
+    return (mine.where((t) => t.done).length, mine.length);
   }
 }
 

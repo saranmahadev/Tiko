@@ -100,7 +100,11 @@ void main() {
     p.add('Light', today(60, {'energy': 'low'}));
     p.add('Quick', today(10));
     p.lowEnergyDay();
-    expect(p.today(evening: false).map((t) => t.title), ['Due', 'Light', 'Quick']);
+    expect(p.today(evening: false).map((t) => t.title), [
+      'Due',
+      'Light',
+      'Quick',
+    ]);
   });
 
   test('PLN-9 shutdown rolls over and records the day', () {
@@ -119,7 +123,13 @@ void main() {
     await h.start(t);
     await tapAndSettle(t, key('tab-Plan'));
     await tapAndSettle(t, key('plan-review'));
-    for (final title in ['Inbox', 'Slipped', 'Stalled projects', 'Waiting for', 'Someday']) {
+    for (final title in [
+      'Inbox',
+      'Slipped',
+      'Stalled projects',
+      'Waiting for',
+      'Someday',
+    ]) {
       expect(find.text(title), findsOneWidget);
       await tapAndSettle(t, key('next'));
     }

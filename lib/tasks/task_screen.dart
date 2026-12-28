@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/deps.dart';
 import '../data/planner.dart';
 import '../domain/day.dart';
+import '../plan/unstick.dart';
 import '../ui/common.dart';
 import 'task_form.dart';
 
@@ -56,6 +57,23 @@ class TaskScreen extends StatelessWidget {
           ),
         for (final MapEntry(:key, :value) in t.custom.entries)
           Text('$key: $value'),
+        if (t.postponed >= 3 && !t.closed)
+          Panel(
+            onTap: () => push(context, Unstick(deps: deps, id: id)),
+            child: Text('Moved ${t.postponed} times. Unstick it'),
+          ),
+        if (t.ifThen.isNotEmpty) Text('When ${t.ifThen}, I will do this.'),
+        TextButton.icon(
+          key: const Key('if-then'),
+          onPressed: () async {
+            final cue = await askText(context, 'When…', initial: t.ifThen);
+            if (cue != null) {
+              planner.update(id, {'ifThen': cue.isEmpty ? null : cue});
+            }
+          },
+          icon: const Icon(Icons.bolt_outlined),
+          label: const Text('If-then cue'),
+        ),
         Section('Steps', trailing: total == 0 ? null : '$done of $total'),
         if (total > 0)
           LinearProgressIndicator(value: done / total, minHeight: 6),

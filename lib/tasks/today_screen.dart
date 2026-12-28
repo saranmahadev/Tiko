@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../dates/fresh_start.dart';
+import '../domain/capacity.dart';
 import '../domain/day.dart';
+import '../plan/morning_plan.dart';
 import '../ui/common.dart';
 
 class TodayScreen extends StatelessWidget {
@@ -17,6 +19,11 @@ class TodayScreen extends StatelessWidget {
     final now = planner.today(evening: false);
     final evening = planner.today(evening: true);
     final done = planner.doneOn(day);
+    final need = plannedMinutes([
+      ...now,
+      ...evening,
+    ], factor: planner.estimateFactor);
+    final free = planner.freeMinutes;
     return Screen(
       title: 'Today',
       children: [
@@ -24,6 +31,15 @@ class TodayScreen extends StatelessWidget {
           '${weekdayNames[day.weekday - 1]} ${day.day} ${monthNames[day.month - 1]}',
           style: Theme.of(context).textTheme.bodySmall,
         ),
+        if (need > free)
+          Panel(
+            dark: true,
+            onTap: () => push(context, MorningPlan(deps: deps)),
+            child: Text(
+              'Over by ${minutes(need - free)}: ${minutes(need)} planned, '
+              '${minutes(free)} free',
+            ),
+          ),
         if (planner.slipped() case final slipped when slipped.isNotEmpty)
           Panel(
             key: const Key('fresh-start'),
