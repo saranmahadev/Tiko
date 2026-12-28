@@ -209,10 +209,17 @@ class MainActivity : FlutterActivity() {
         }
         pending = result
         pendingBytes = bytes
-        startActivityForResult(
-            intent.addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),
-            code,
-        )
+        try {
+            startActivityForResult(
+                intent.addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),
+                code,
+            )
+        } catch (e: android.content.ActivityNotFoundException) {
+            // Cleared first: Android still sends a cancel afterwards.
+            pending = null
+            pendingBytes = null
+            result.error("file", "No app on this phone can choose files", null)
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

@@ -191,7 +191,12 @@ class TaskScreen extends StatelessWidget {
             subtitle: Text('${(size / 1024).ceil()} KB · tap to save a copy'),
             onTap: () async {
               final data = deps.store.db.blob(fid);
-              if (data != null) await deps.device.saveFile(name, data);
+              if (data != null) {
+                await fileAction(
+                  context,
+                  () => deps.device.saveFile(name, data),
+                );
+              }
             },
             trailing: IconButton(
               tooltip: 'Remove $name',
@@ -205,7 +210,7 @@ class TaskScreen extends StatelessWidget {
         if (!simple)
           TextButton.icon(
             onPressed: () async {
-              final picked = await deps.device.pickFile();
+              final picked = await fileAction(context, deps.device.pickFile);
               if (picked == null || !context.mounted) return;
               if (picked.$2.length > Planner.maxAttachment) {
                 say(context, 'Attachments can be up to 10 MB.');

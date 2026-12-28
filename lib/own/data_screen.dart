@@ -33,8 +33,12 @@ class DataScreen extends StatelessWidget {
       return;
     }
     final file = await makeBackup(deps.store, pass, rounds: deps.pinRounds);
-    final saved = await deps.device.saveFile('tiko.backup', file);
-    if (!saved) return;
+    if (!context.mounted) return;
+    final saved = await fileAction(
+      context,
+      () => deps.device.saveFile('tiko.backup', file),
+    );
+    if (saved != true) return;
     deps.store.setSetting(
       'lastBackup',
       '${deps.store.clock().millisecondsSinceEpoch}',
@@ -43,7 +47,7 @@ class DataScreen extends StatelessWidget {
   }
 
   Future<void> _restore(BuildContext context) async {
-    final file = await deps.device.openFile();
+    final file = await fileAction(context, deps.device.openFile);
     if (file == null || !context.mounted) return;
     final pass = await askText(context, 'Passphrase', obscure: true);
     if (pass == null) return;
@@ -75,7 +79,7 @@ class DataScreen extends StatelessWidget {
   }
 
   Future<void> _import(BuildContext context) async {
-    final file = await deps.device.openFile();
+    final file = await fileAction(context, deps.device.openFile);
     if (file == null || !context.mounted) return;
     var drafts = <Draft>[];
     try {
@@ -118,11 +122,16 @@ class DataScreen extends StatelessWidget {
           f.label,
           subtitle: 'Not encrypted',
           onTap: () async {
-            final saved = await deps.device.saveFile(
-              f.file,
-              utf8.encode(exportAs(deps.planner, f)),
+            final saved = await fileAction(
+              context,
+              () => deps.device.saveFile(
+                f.file,
+                utf8.encode(exportAs(deps.planner, f)),
+              ),
             );
-            if (context.mounted && saved) say(context, 'Saved ${f.file}');
+            if (context.mounted && saved == true) {
+              say(context, 'Saved ${f.file}');
+            }
           },
         ),
       const Section('Import'),

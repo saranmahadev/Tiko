@@ -14,8 +14,19 @@ class FakeDevice implements Device {
   bool accept = true;
 
   (String, Uint8List)? attachment;
+
+  /// Set to make every file action fail with this message.
+  String? fileError;
+  void _files() {
+    if (fileError case final message?) throw DeviceError(message);
+  }
+
   @override
-  Future<(String, Uint8List)?> pickFile() async => attachment;
+  Future<(String, Uint8List)?> pickFile() async {
+    _files();
+    return attachment;
+  }
+
   final cues = <(String?, String?)>[];
   @override
   Future<void> feedback(String? sound, String? touch) async =>
@@ -36,12 +47,17 @@ class FakeDevice implements Device {
   Future<bool> authenticate(String reason) async => accept;
   @override
   Future<bool> saveFile(String name, Uint8List bytes) async {
+    _files();
     saved[name] = bytes;
     return true;
   }
 
   @override
-  Future<Uint8List?> openFile() async => picked;
+  Future<Uint8List?> openFile() async {
+    _files();
+    return picked;
+  }
+
   @override
   Future<bool> requestNotifications() async => accept;
   @override

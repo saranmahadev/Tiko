@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../platform/device.dart';
 import '../app/cues.dart';
 import '../app/deps.dart';
 import '../data/keys.dart';
@@ -510,4 +511,14 @@ Future<String?> askText(
       ],
     ),
   );
+}
+
+/// Runs a file action; if the phone cannot, says why and returns null.
+Future<T?> fileAction<T>(BuildContext context, Future<T> Function() run) async {
+  try {
+    return await run();
+  } on DeviceError catch (e) {
+    if (context.mounted) say(context, e.message);
+    return null;
+  }
 }

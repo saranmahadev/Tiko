@@ -10,6 +10,13 @@ class Notice {
   final String body;
 }
 
+/// Something the phone could not do, in words for the person.
+class DeviceError implements Exception {
+  const DeviceError(this.message);
+
+  final String message;
+}
+
 /// What Tiko asks of the phone. Faked in tests.
 abstract class Device {
   Future<void> shareText(String text);
@@ -72,17 +79,30 @@ class AndroidDevice implements Device {
   @override
   Future<bool> authenticate(String reason) =>
       _yes('authenticate', {'reason': reason});
+
+  /// File actions fail for ordinary reasons; keep the reason readable.
+  Future<T> _file<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on PlatformException catch (e) {
+      throw DeviceError(e.message ?? 'The file could not be used');
+    }
+  }
+
   @override
   Future<bool> saveFile(String name, Uint8List bytes) =>
-      _yes('saveFile', {'name': name, 'bytes': bytes});
+      _file(() => _yes('saveFile', {'name': name, 'bytes': bytes}));
   @override
   Future<(String, Uint8List)?> pickFile() async {
-    final m = await _channel.invokeMapMethod<String, Object?>('pickFile');
+    final m = await _file(
+      () => _channel.invokeMapMethod<String, Object?>('pickFile'),
+    );
     return m == null ? null : (m['name'] as String, m['bytes'] as Uint8List);
   }
 
   @override
-  Future<Uint8List?> openFile() => _channel.invokeMethod<Uint8List>('openFile');
+  Future<Uint8List?> openFile() =>
+      _file(() => _channel.invokeMethod<Uint8List>('openFile'));
   @override
   Future<bool> requestNotifications() => _yes('requestNotifications');
   @override
