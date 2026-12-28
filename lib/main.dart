@@ -6,6 +6,7 @@ import 'app/deps.dart';
 import 'app/tiko_app.dart';
 import 'data/db.dart';
 import 'data/key_store.dart';
+import 'data/planner.dart';
 import 'data/store.dart';
 import 'platform/device.dart';
 
@@ -16,9 +17,11 @@ Future<void> main() async {
     p.join(dir.path, 'tiko.db'),
     await SecureKeyStore().getOrCreateKey(),
   );
+  final store = Store(db);
+  Planner(store).emptyOldTrash();
   runApp(
     TikoApp(
-      deps: Deps(store: Store(db), device: AndroidDevice()),
+      deps: Deps(store: store, device: AndroidDevice()),
     ),
   );
 }

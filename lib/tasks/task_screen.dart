@@ -70,6 +70,41 @@ class TaskScreen extends StatelessWidget {
           icon: const Icon(Icons.add),
           label: const Text('Add step'),
         ),
+        if (t.links.isNotEmpty) const Section('Linked'),
+        for (final other in t.links)
+          if (planner.task(other) case final linked?) TaskRow(deps, linked),
+        TextButton.icon(
+          onPressed: () async {
+            final q = await askText(context, 'Link to a task named');
+            if (q == null || q.isEmpty) return;
+            final hit = planner.search(q).where((x) => x.id != id).firstOrNull;
+            if (hit != null) {
+              planner.update(id, {
+                'links': {...t.links, hit.id}.toList(),
+              }, 'Link');
+            }
+          },
+          icon: const Icon(Icons.link),
+          label: const Text('Link a task'),
+        ),
+        if (planner.history(id).isNotEmpty)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            shape: const Border(),
+            title: const Text('History'),
+            children: [
+              for (final h in planner.history(id).take(10))
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(h['label'] as String),
+                  subtitle: Text((h['before'] as Map)['title'] as String),
+                  trailing: TextButton(
+                    onPressed: () => planner.restore(h),
+                    child: const Text('Restore'),
+                  ),
+                ),
+            ],
+          ),
         const Section('Snooze'),
         Wrap(
           spacing: 8,

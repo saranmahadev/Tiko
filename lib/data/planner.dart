@@ -1,5 +1,6 @@
 import '../domain/day.dart';
 import '../domain/outline.dart';
+import '../domain/query.dart';
 import '../domain/task.dart';
 import 'store.dart';
 
@@ -327,6 +328,66 @@ class Planner {
           c['id'] as String,
         ),
   ]..sort((a, b) => a.$2.compareTo(b.$2));
+
+  List<Task> search(String query) =>
+      tasks().where((t) => queryMatches(t, query, day)).toList();
+
+  void saveView(String name, String query) =>
+      store.put('view', {'id': store.newId(), 'name': name, 'query': query});
+
+  /// (name, query, id).
+  List<(String, String, String)> views() => [
+    for (final v in store.all('view'))
+      (v['name'] as String, v['query'] as String, v['id'] as String),
+  ];
+
+  List<Task> waiting() =>
+      tasks().where((t) => !t.closed && t.status == 'waiting').toList();
+
+  List<Task> someday() => tasks().where((t) => !t.closed && t.someday).toList();
+
+  /// Ideas untouched for 90 days, due another look.
+  List<Task> staleSomeday() => someday()
+      .where((t) => daysBetween(t.updatedAt ?? now, now) >= 90)
+      .toList();
+
+  List<Task> trash() =>
+      store.all('task').map(Task.new).where((t) => t.deletedAt != null).toList()
+        ..sort((a, b) => b.deletedAt!.compareTo(a.deletedAt!));
+
+  void recover(String id) => store.change('Recover task', () {
+    update(id, {'deletedAt': null}, 'Recover task');
+    final t = task(id)!;
+    for (final kid in trash().where((k) => k.parentId == id)) {
+      recover(kid.id);
+    }
+    if (t.parentId != null && task(t.parentId!)?.deletedAt != null) {
+      update(id, {'parentId': null});
+    }
+  });
+
+  /// Removes for good what has been in the trash for 30 days.
+  void emptyOldTrash({bool all = false}) => store.change('Empty trash', () {
+    for (final t in trash()) {
+      if (!all && daysBetween(t.deletedAt!, now) < 30) continue;
+      for (final h in history(t.id)) {
+        store.remove('history', h['id'] as String);
+      }
+      store.remove('task', t.id);
+    }
+  });
+
+  /// Finished tasks, newest day first.
+  List<(DateTime, List<Task>)> log() {
+    final days = <DateTime, List<Task>>{};
+    for (final t in tasks().where((t) => t.done && t.completedAt != null)) {
+      (days[dayOf(t.completedAt!)] ??= []).add(t);
+    }
+    return [
+      for (final d in days.keys.toList()..sort((a, b) => b.compareTo(a)))
+        (d, days[d]!),
+    ];
+  }
 }
 
 enum Snooze { laterToday, tonight, tomorrow, nextWeek }

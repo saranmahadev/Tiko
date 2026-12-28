@@ -73,7 +73,7 @@ class ProjectScreen extends StatelessWidget {
         Link(
           'Save as template',
           onTap: () {
-            saveTemplate(deps, p.id);
+            saveTemplate(planner, p.id);
             say(context, 'Saved as template');
           },
         ),

@@ -19,7 +19,9 @@ void main() {
   test('ORG-1 search looks at title, notes and tags', () {
     p.add('Buy milk');
     p.add('Errand', {'notes': 'milk and bread'});
-    p.add('Cow', {'tags': ['milk']});
+    p.add('Cow', {
+      'tags': ['milk'],
+    });
     p.add('Other');
     expect(find('MILK'), ['Buy milk', 'Errand', 'Cow']);
   });
@@ -27,10 +29,14 @@ void main() {
   test('ORG-2 queries combine filters and can be saved', () {
     p.add('Soon', {'deadline': '2026-12-31', 'priority': 1});
     p.add('Far', {'deadline': '2027-03-01', 'priority': 1});
-    p.add('Work', {'deadline': '2026-12-31', 'priority': 2, 'tags': ['work/a']});
+    p.add('Work', {
+      'deadline': '2026-12-31',
+      'priority': 2,
+      'tags': ['work/a'],
+    });
     expect(find('deadline<7d & p<=2 & !#work'), ['Soon']);
     expect(find('is:open p=2'), ['Work']);
-    expect(matches(p.tasks().first, 'planned:none', p.day), isTrue);
+    expect(queryMatches(p.tasks().first, 'planned:none', p.day), isTrue);
     p.saveView('Due soon', 'deadline<7d');
     expect(p.views().single.$2, 'deadline<7d');
   });
@@ -45,7 +51,10 @@ void main() {
     await t.pumpAndSettle();
     await tapAndSettle(t, find_('select-all'));
     await tapAndSettle(t, find_('bulk-Today'));
-    expect(p.tasks().map((x) => x.planned), everyElement(DateTime(2026, 12, 28)));
+    expect(
+      p.tasks().map((x) => x.planned),
+      everyElement(DateTime(2026, 12, 28)),
+    );
     h.store.undo();
     expect(p.tasks().map((x) => x.planned), everyElement(isNull));
   });
@@ -64,7 +73,10 @@ void main() {
     final a = p.add('Book', {'projectId': trip.id, 'planned': '2026-12-30'});
     p.add('Passport', {'parentId': a.id, 'projectId': trip.id});
     saveTemplate(p, trip.id);
-    final copy = applyTemplate(p, p.store.all('template').single['id'] as String);
+    final copy = applyTemplate(
+      p,
+      p.store.all('template').single['id'] as String,
+    );
     final tasks = p.inProject(copy.id);
     expect(tasks.single.title, 'Book');
     expect(tasks.single.planned, DateTime(2026, 12, 30));
@@ -73,9 +85,15 @@ void main() {
 
   test('ORG-6 blocked and later steps stay off Today', () {
     final project = p.addProject('Move', fields: {'sequential': true});
-    final first = p.add('Pack', {'projectId': project.id, 'planned': '2026-12-28'});
+    final first = p.add('Pack', {
+      'projectId': project.id,
+      'planned': '2026-12-28',
+    });
     p.add('Ship', {'projectId': project.id, 'planned': '2026-12-28'});
-    final other = p.add('Keys', {'planned': '2026-12-28', 'blockedBy': [first.id]});
+    final other = p.add('Keys', {
+      'planned': '2026-12-28',
+      'blockedBy': [first.id],
+    });
     expect(p.today(evening: false).map((t) => t.title), ['Pack']);
     p.complete(first.id);
     expect(p.today(evening: false).map((t) => t.title), ['Ship', 'Keys']);
@@ -83,8 +101,15 @@ void main() {
   });
 
   test('ORG-7 waiting tasks, custom fields and links are kept', () {
-    final a = p.add('Quote', {'status': 'waiting', 'waitingFor': 'Sam', 'followUp': '2026-12-28'});
-    p.add('Sign', {'custom': {'Ref': 'A1'}, 'links': [a.id]});
+    final a = p.add('Quote', {
+      'status': 'waiting',
+      'waitingFor': 'Sam',
+      'followUp': '2026-12-28',
+    });
+    p.add('Sign', {
+      'custom': {'Ref': 'A1'},
+      'links': [a.id],
+    });
     expect(p.waiting().single.waitingFor, 'Sam');
     expect(find('is:waiting'), ['Quote']);
     expect(p.tasks().last.links, [a.id]);
@@ -118,7 +143,10 @@ void main() {
     p.complete(p.add('A').id);
     h.now = DateTime(2026, 12, 29, 9);
     p.complete(p.add('B').id);
-    expect(p.log().map((e) => (e.$1.day, e.$2.single.title)), [(29, 'B'), (28, 'A')]);
+    expect(p.log().map((e) => (e.$1.day, e.$2.single.title)), [
+      (29, 'B'),
+      (28, 'A'),
+    ]);
   });
 }
 
