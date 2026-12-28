@@ -35,7 +35,10 @@ void main() {
         final s = tikoTheme(b, highContrast: high).colorScheme;
         for (final fg in [s.onSurface, s.onSurfaceVariant]) {
           expect(contrast(fg, s.surface), greaterThanOrEqualTo(4.5));
-          expect(contrast(fg, s.surfaceContainerLow), greaterThanOrEqualTo(4.5));
+          expect(
+            contrast(fg, s.surfaceContainerLow),
+            greaterThanOrEqualTo(4.5),
+          );
         }
         expect(contrast(s.onPrimary, s.primary), greaterThanOrEqualTo(4.5));
       }
@@ -58,7 +61,10 @@ void main() {
       () => SqliteDb.encrypted(path, KeyStore.generateKey()),
       throwsA(isA<SqliteException>()),
     );
-    expect(SqliteDb.encrypted(path, key).all().single.$3, contains('secretword'));
+    expect(
+      SqliteDb.encrypted(path, key).all().single.$3,
+      contains('secretword'),
+    );
   });
 
   test('FND-4 the key is made once', () async {

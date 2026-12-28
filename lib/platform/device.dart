@@ -1,0 +1,80 @@
+import 'package:flutter/services.dart';
+
+/// A notification to show at a time.
+class Notice {
+  const Notice(this.id, this.at, this.title, this.body);
+
+  final int id;
+  final DateTime at;
+  final String title;
+  final String body;
+}
+
+/// What Tiko asks of the phone. Faked in tests.
+abstract class Device {
+  Future<void> shareText(String text);
+
+  /// Blocks screenshots and the app-switcher preview.
+  Future<void> setSecure(bool on);
+  Future<bool> biometricsAvailable();
+  Future<bool> authenticate(String reason);
+
+  /// Lets the person choose where to save; false if they cancel.
+  Future<bool> saveFile(String name, Uint8List bytes);
+
+  /// The chosen file's content, or null if they cancel.
+  Future<Uint8List?> openFile();
+  Future<bool> requestNotifications();
+
+  /// Replaces whatever was scheduled before.
+  Future<void> schedule(List<Notice> all);
+  Future<void> updateWidget(List<String> lines);
+
+  /// What a shortcut, widget, tile or share asked for, once.
+  Future<String?> takeLaunchAction();
+}
+
+/// Talks to `MainActivity.kt`.
+class AndroidDevice implements Device {
+  static const _channel = MethodChannel('tiko/device');
+
+  Future<bool> _yes(String method, [Object? args]) async =>
+      await _channel.invokeMethod<bool>(method, args) ?? false;
+
+  @override
+  Future<void> shareText(String text) =>
+      _channel.invokeMethod('shareText', {'text': text});
+  @override
+  Future<void> setSecure(bool on) =>
+      _channel.invokeMethod('setSecure', {'on': on});
+  @override
+  Future<bool> biometricsAvailable() => _yes('biometricsAvailable');
+  @override
+  Future<bool> authenticate(String reason) =>
+      _yes('authenticate', {'reason': reason});
+  @override
+  Future<bool> saveFile(String name, Uint8List bytes) =>
+      _yes('saveFile', {'name': name, 'bytes': bytes});
+  @override
+  Future<Uint8List?> openFile() => _channel.invokeMethod<Uint8List>('openFile');
+  @override
+  Future<bool> requestNotifications() => _yes('requestNotifications');
+  @override
+  Future<void> schedule(List<Notice> all) => _channel.invokeMethod('schedule', {
+    'notices': [
+      for (final n in all)
+        {
+          'id': n.id,
+          'at': n.at.millisecondsSinceEpoch,
+          'title': n.title,
+          'body': n.body,
+        },
+    ],
+  });
+  @override
+  Future<void> updateWidget(List<String> lines) =>
+      _channel.invokeMethod('updateWidget', {'lines': lines.join('\n')});
+  @override
+  Future<String?> takeLaunchAction() =>
+      _channel.invokeMethod<String>('takeLaunchAction');
+}
