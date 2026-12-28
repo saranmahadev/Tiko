@@ -1,5 +1,6 @@
 import '../domain/capacity.dart';
 import '../domain/day.dart';
+import '../domain/insight.dart';
 import '../domain/outline.dart';
 import '../domain/query.dart';
 import '../domain/task.dart';
@@ -395,7 +396,7 @@ class Planner {
       int.tryParse(store.setting('freeMinutes') ?? '') ?? 360;
 
   /// Correction learnt from timed tasks.
-  double get estimateFactor => 1;
+  double get estimateFactor => estimateFactorOf(tasks());
 
   List<Task> open() => tasks().where(available).toList();
 

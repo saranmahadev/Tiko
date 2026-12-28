@@ -5,6 +5,7 @@ import '../focus/focus_screen.dart';
 import '../focus/habits.dart';
 import '../focus/journal.dart';
 import '../focus/routines.dart';
+import '../insight/insight_screens.dart';
 import '../ui/common.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -32,6 +33,19 @@ class MoreScreen extends StatelessWidget {
         link('habits', 'Habits', Icons.repeat, Habits(deps: deps)),
         link('routines', 'Routines', Icons.playlist_play, Routines(deps: deps)),
         link('journal', 'Journal', Icons.book_outlined, Journal(deps: deps)),
+        link('insights', 'Insights', Icons.insights, Insights(deps: deps)),
+        link(
+          'timeline',
+          'Life timeline',
+          Icons.timeline,
+          LifeTimeline(deps: deps),
+        ),
+        link(
+          'year',
+          'Year in review',
+          Icons.calendar_today,
+          YearReview(deps: deps),
+        ),
       ],
     );
   });

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../domain/day.dart';
+import '../domain/insight.dart';
 import '../domain/repeat.dart';
 import '../ui/common.dart';
 import 'bulk_add.dart';
@@ -44,6 +45,7 @@ class _AddSheetState extends State<AddSheet> {
   int? _priority;
   String _kind = 'Task';
   String _repeat = 'Never';
+  List<String>? _tags;
 
   static const _whens = [
     'Today', 'Tonight', 'Tomorrow', 'Weekend', 'Next week', 'Pick date', //
@@ -115,6 +117,7 @@ class _AddSheetState extends State<AddSheet> {
         'estimate': _duration,
         'projectId': _projectId,
         'priority': _priority,
+        'tags': _tags,
         if (_form && _repeat != 'Never')
           'repeat': Repeat(
             unit: switch (_repeat) {
@@ -184,6 +187,7 @@ class _AddSheetState extends State<AddSheet> {
         ),
         const SizedBox(height: 12),
         ...(_form ? _quickForm() : _guided()),
+        ..._hints(),
         const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
@@ -197,10 +201,44 @@ class _AddSheetState extends State<AddSheet> {
     ),
   );
 
+  /// A duplicate warning and fields learnt from past tasks.
+  List<Widget> _hints() {
+    final title = _title.text.trim();
+    if (title.isEmpty || (_form && _kind == 'Habit')) return const [];
+    final planner = deps.planner;
+    final tasks = planner.tasks().toList();
+    final twin = duplicateOf(tasks, title);
+    final s = suggestFields(tasks, title);
+    final project = planner.project(s?.projectId);
+    final parts = [
+      if (project != null && _projectId == null) project.name,
+      if (s?.estimate != null && _duration == null) minutes(s!.estimate!),
+      if (s != null && _tags == null) ...s.tags.map((t) => '#$t'),
+    ];
+    return [
+      if (twin != null) Text('Already on your list: ${twin.title}'),
+      if (parts.isNotEmpty)
+        ActionChip(
+          key: const Key('suggestion'),
+          avatar: const Icon(Icons.auto_awesome_outlined),
+          label: Text('Use ${parts.join(' · ')}'),
+          onPressed: () => setState(() {
+            _duration ??= s!.estimate;
+            if (project != null && _projectId == null) {
+              _projectId = project.id;
+              _projectChosen = true;
+            }
+            _tags ??= s!.tags.isEmpty ? null : s.tags;
+          }),
+        ),
+    ];
+  }
+
   Widget _field(String label, {TextInputType? type}) => TextField(
     key: const Key('title'),
     controller: _title,
     autofocus: true,
+    onChanged: (_) => setState(() {}),
     keyboardType: type,
     textCapitalization: TextCapitalization.sentences,
     decoration: InputDecoration(labelText: label),

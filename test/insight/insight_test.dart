@@ -80,7 +80,8 @@ void main() {
       'tags': ['chores'],
     });
     final s = suggestFields(p.tasks(), 'water balcony plants')!;
-    expect((s.projectId, s.estimate, s.tags), (home.id, 15, ['chores']));
+    expect((s.projectId, s.estimate), (home.id, 15));
+    expect(s.tags, ['chores']);
     await h.start(t);
     await tapAndSettle(t, key('add'));
     await t.enterText(key('title'), 'Water the ferns and plants');
