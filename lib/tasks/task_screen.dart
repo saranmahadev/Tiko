@@ -224,27 +224,6 @@ class TaskScreen extends StatelessWidget {
                   undoBar(context, deps, 'Snoozed');
                 },
               ),
-          ],
-        ),
-        const Section('Plan'),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final (label, days) in const [
-              ('Today', 0),
-              ('Tomorrow', 1),
-              ('Next week', 7),
-            ])
-              ActionChip(
-                label: Text(label),
-                onPressed: () {
-                  planner.update(id, {
-                    'planned': dayKey(addDays(planner.day, days)),
-                    'loose': null,
-                    'someday': null,
-                  }, 'Plan');
-                },
-              ),
             ActionChip(
               label: const Text('Pick…'),
               onPressed: () async {
@@ -267,6 +246,27 @@ class TaskScreen extends StatelessWidget {
                 );
               },
             ),
+          ],
+        ),
+        const Section('Plan'),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (label, days) in const [
+              ('Today', 0),
+              ('Tomorrow', 1),
+              ('Next week', 7),
+            ])
+              ActionChip(
+                label: Text(label),
+                onPressed: () {
+                  planner.update(id, {
+                    'planned': dayKey(addDays(planner.day, days)),
+                    'loose': null,
+                    'someday': null,
+                  }, 'Plan');
+                },
+              ),
             ActionChip(
               label: const Text('Someday'),
               onPressed: () => planner.update(id, {
