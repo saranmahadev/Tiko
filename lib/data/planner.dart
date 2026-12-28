@@ -114,7 +114,8 @@ class Planner {
           'repeat': null,
           'seriesId': id,
         });
-        final shift = daysBetween(anchor, next);
+        // Move every date by the same amount as the task's own date.
+        final shift = daysBetween(t.planned ?? t.deadline ?? day, next);
         String? moved(DateTime? d) =>
             d == null ? null : dayKey(addDays(d, shift));
         update(id, {
@@ -126,7 +127,8 @@ class Planner {
           'postponed': null,
           'repeat': {
             ...repeat!.toDoc(),
-            'anchorDay': repeat.anchorDay ?? anchor.day,
+            if (!repeat.fromCompletion)
+              'anchorDay': repeat.anchorDay ?? anchor.day,
             if (repeat.left != null) 'left': repeat.left! - 1,
           },
         }, 'Complete task');
@@ -240,4 +242,91 @@ class Planner {
         (t) => t.done && t.completedAt != null && dayOf(t.completedAt!) == d,
       )
       .toList();
+
+  /// Deadline passed and still open.
+  List<Task> late() => tasks()
+      .where((t) => !t.closed && (t.deadline?.isBefore(day) ?? false))
+      .toList();
+
+  /// The last day a planned date covers.
+  DateTime? plannedEnd(Task t) {
+    final d = t.planned;
+    if (d == null) return null;
+    return switch (t.loose) {
+      'week' => addDays(d, 7 - d.weekday),
+      'month' => DateTime(d.year, d.month + 1, 0),
+      _ => d,
+    };
+  }
+
+  /// Planned for a day that has gone.
+  List<Task> slipped() => tasks()
+      .where(
+        (t) =>
+            !t.closed && !t.someday && (plannedEnd(t)?.isBefore(day) ?? false),
+      )
+      .toList();
+
+  /// Applies one choice per task: today, later, someday or drop.
+  void freshStart(Map<String, String> choices) =>
+      store.change('Fresh Start', () {
+        for (final MapEntry(key: id, value: choice) in choices.entries) {
+          update(id, switch (choice) {
+            'today' => {'planned': dayKey(day), 'loose': null},
+            'later' => {'planned': dayKey(addDays(day, 7)), 'loose': null},
+            'someday' => {'planned': null, 'loose': null, 'someday': true},
+            _ => {'status': 'dropped'},
+          }, 'Fresh Start');
+        }
+      });
+
+  /// Shares [tasks] over the next seven days, fewest first.
+  void spread(List<Task> tasks) => store.change('Spread over the week', () {
+    for (final (i, t) in tasks.indexed) {
+      update(t.id, {
+        'planned': dayKey(addDays(day, 1 + i % 7)),
+        'loose': null,
+      }, 'Spread over the week');
+    }
+  });
+
+  void snooze(String id, Snooze choice) {
+    final t = task(id)!;
+    final later = now.add(const Duration(hours: 3));
+    final (date, at) = switch (choice) {
+      Snooze.laterToday => (dayOf(later), later.hour * 60 + later.minute),
+      Snooze.tonight => (day, 19 * 60),
+      Snooze.tomorrow => (addDays(day, 1), 9 * 60),
+      Snooze.nextWeek => (addDays(day, 8 - day.weekday), 9 * 60),
+    };
+    update(id, {
+      'planned': dayKey(date),
+      'loose': null,
+      'someday': null,
+      'evening': choice == Snooze.tonight,
+      'reminders': [
+        ...t.reminders.where((r) => r['snooze'] != true),
+        {'on': dayKey(date), 'at': at, 'snooze': true},
+      ],
+    }, 'Snooze');
+  }
+
+  void addCountdown(String name, DateTime date) => store.put('countdown', {
+    'id': store.newId(),
+    'name': name,
+    'date': dayKey(date),
+  });
+
+  /// Days left to each countdown still ahead, soonest first.
+  List<(String, int, String)> countdowns() => [
+    for (final c in store.all('countdown'))
+      if (daysBetween(day, parseDay(c['date'])!) >= 0)
+        (
+          c['name'] as String,
+          daysBetween(day, parseDay(c['date'])!),
+          c['id'] as String,
+        ),
+  ]..sort((a, b) => a.$2.compareTo(b.$2));
 }
+
+enum Snooze { laterToday, tonight, tomorrow, nextWeek }

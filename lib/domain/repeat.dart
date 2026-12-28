@@ -95,7 +95,7 @@ class Repeat {
     if (monthRule == 'lastWeekday') {
       return addDays(last, -((last.weekday - from.weekday + 7) % 7));
     }
-    final want = anchorDay ?? from.day;
+    final want = fromCompletion ? from.day : anchorDay ?? from.day;
     return DateTime(last.year, last.month, want > last.day ? last.day : want);
   }
 }

@@ -41,7 +41,10 @@ void main() {
   test('DAT-4 repeat rules land on the right days', () {
     DateTime next(Repeat r, DateTime d) => r.next(d)!;
     final d = DateTime(2026, 12, 25); // Friday
-    expect(next(const Repeat(unit: 'day', every: 3), d), DateTime(2026, 12, 28));
+    expect(
+      next(const Repeat(unit: 'day', every: 3), d),
+      DateTime(2026, 12, 28),
+    );
     expect(next(const Repeat(unit: 'week'), d), DateTime(2027, 1, 1));
     expect(
       next(const Repeat(unit: 'week', weekdays: [1, 5]), d),
@@ -66,7 +69,7 @@ void main() {
         p.add('R', {'planned': '2026-12-21', 'repeat': r.toDoc()});
     final fixed = make(const Repeat(unit: 'week'));
     p.complete(fixed.id);
-    expect(p.task(fixed.id)!.planned, DateTime(2027, 1, 4).subtract(const Duration(days: 7)));
+    expect(p.task(fixed.id)!.planned, DateTime(2026, 12, 28));
     expect(p.tasks().where((t) => t.done), hasLength(1));
 
     final after = make(const Repeat(unit: 'week', fromCompletion: true));

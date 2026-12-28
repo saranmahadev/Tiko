@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../capture/add_sheet.dart';
+import '../dates/upcoming_screen.dart';
 import '../tasks/lists_screen.dart';
 import '../tasks/today_screen.dart';
 import '../ui/common.dart';
@@ -25,6 +26,7 @@ class _AppShellState extends State<AppShell> {
       key: Key('screen-${_tabs[_tab]}'),
       child: switch (_tab) {
         0 => TodayScreen(deps: widget.deps),
+        1 => UpcomingScreen(deps: widget.deps),
         2 => ListsScreen(deps: widget.deps),
         _ => Screen(title: _tabs[_tab], children: const []),
       },

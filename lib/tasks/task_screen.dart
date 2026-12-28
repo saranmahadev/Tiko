@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
+import '../data/planner.dart';
 import '../domain/day.dart';
 import '../ui/common.dart';
 import 'task_form.dart';
@@ -68,6 +69,24 @@ class TaskScreen extends StatelessWidget {
           },
           icon: const Icon(Icons.add),
           label: const Text('Add step'),
+        ),
+        const Section('Snooze'),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (label, choice) in const [
+              ('Later today', Snooze.laterToday),
+              ('Tonight', Snooze.tonight),
+              ('Tomorrow morning', Snooze.tomorrow),
+            ])
+              ActionChip(
+                label: Text(label),
+                onPressed: () {
+                  planner.snooze(id, choice);
+                  undoBar(context, deps, 'Snoozed');
+                },
+              ),
+          ],
         ),
         const Section('Plan'),
         Wrap(
