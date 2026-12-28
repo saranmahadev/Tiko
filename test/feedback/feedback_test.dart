@@ -88,7 +88,8 @@ void main() {
     await t.pump(const Duration(seconds: 2));
     await t.pump(const Duration(seconds: 2));
     expect(heard().where((c) => c.$1 == Cue.finish.sound), hasLength(1));
-  });
+    // Lists drag by long press on Android, by a handle on desktop.
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   test('FBK-3 sound and haptics turn off separately', () {
     final deps = h.deps;
