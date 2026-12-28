@@ -62,11 +62,21 @@ class UpcomingScreen extends StatelessWidget {
         if (planner.countdowns().isNotEmpty) const Section('Countdowns'),
         for (final (name, days, id) in planner.countdowns())
           Panel(
-            onTap: () {
-              deps.store.remove('countdown', id);
-              undoBar(context, deps, 'Countdown removed');
-            },
-            child: Text('$days days to $name'),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text('$days day${days == 1 ? '' : 's'} to $name'),
+                ),
+                IconButton(
+                  tooltip: 'Remove countdown $name',
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    deps.store.remove('countdown', id);
+                    undoBar(context, deps, 'Countdown removed');
+                  },
+                ),
+              ],
+            ),
           ),
       ],
     );

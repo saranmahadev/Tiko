@@ -192,9 +192,11 @@ class _SearchScreenState extends State<SearchScreen> {
           ],
         ),
         if (results.isNotEmpty)
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(child: Text('${results.length} found')),
+              Text('${results.length} found'),
               TextButton(
                 key: const Key('select-all'),
                 onPressed: () => setState(() {

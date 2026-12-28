@@ -34,11 +34,13 @@ class ListsScreen extends StatelessWidget {
           onPressed: () async {
             final name = await askText(context, 'Project name');
             if (name == null || name.isEmpty || !context.mounted) return;
-            final area = await askText(context, 'Area', initial: 'Personal');
-            planner.addProject(
-              name,
-              area: (area ?? '').isEmpty ? 'Personal' : area!,
+            final area = await askText(
+              context,
+              'Area, such as Work or Home',
+              initial: 'Personal',
             );
+            if (area == null) return;
+            planner.addProject(name, area: area.isEmpty ? 'Personal' : area);
           },
         ),
       ],

@@ -29,6 +29,7 @@ class Draft {
     this.date,
     this.done = false,
     this.child = false,
+    this.planned,
   });
 
   final String title;
@@ -36,7 +37,10 @@ class Draft {
   final String list;
   final List<String> tags;
   final int priority;
+
+  /// The deadline, and the day it is planned for.
   final DateTime? date;
+  final DateTime? planned;
   final bool done;
 
   /// A subtask of the draft above it.
@@ -176,6 +180,15 @@ DateTime? _date(String s) {
 /// calendar, or a plain list.
 List<Draft> parseImport(String content) {
   final text = content.replaceFirst('\uFEFF', '');
+  // A binary file is not a list.
+  if (text.contains('\u0000')) return const [];
+  if (text.trimLeft().startsWith(RegExp(r'[{\[]'))) {
+    try {
+      return _json(jsonDecode(text));
+    } on FormatException {
+      // A list that starts with a bracket.
+    }
+  }
   if (text.trimLeft().startsWith('BEGIN:VCALENDAR')) return _ics(text);
   final rows = parseCsv(text);
   const titles = ['title', 'content', 'subject', 'task'];
@@ -188,11 +201,7 @@ List<Draft> parseImport(String content) {
             r.length > 1 &&
             r.any((c) => titles.contains(c.trim().toLowerCase())),
       );
-  if (at < 0) {
-    return [
-      for (final l in parseOutline(text)) Draft(title: l.title, child: l.child),
-    ];
-  }
+  if (at < 0) return _lines(text);
   final head = [for (final c in rows[at]) c.trim().toLowerCase()];
   // TickTick also has a column called Content, which holds notes.
   final titleColumn = head.contains('title')
@@ -200,6 +209,8 @@ List<Draft> parseImport(String content) {
       : titles.firstWhere(head.contains);
   final todoist = head.contains('type') && head.contains('indent');
   final tickTick = head.contains('list name');
+  // Tiko's own export keeps both dates.
+  final ours = head.contains('planned') && head.contains('deadline');
   final out = <Draft>[];
   for (final row in rows.skip(at + 1)) {
     String get(List<String> names) {
@@ -212,7 +223,10 @@ List<Draft> parseImport(String content) {
       return '';
     }
 
-    final title = get([titleColumn]);
+    var title = get([titleColumn]);
+    if (ours && title.startsWith(RegExp(r"'[=+\-@]"))) {
+      title = title.substring(1);
+    }
     if (title.isEmpty || (todoist && get(['type']) != 'task')) continue;
     final raw = get(['priority']).toLowerCase();
     final n = int.tryParse(raw);
@@ -249,8 +263,13 @@ List<Draft> parseImport(String content) {
         ],
         priority: priority,
         date: _date(
-          get(['deadline', 'due date', 'date', 'planned', 'start date']),
+          get(
+            ours
+                ? ['deadline']
+                : ['deadline', 'due date', 'date', 'planned', 'start date'],
+          ),
         ),
+        planned: ours ? _date(get(['planned'])) : null,
         done:
             status == 'completed' ||
             status == 'done' ||
@@ -278,9 +297,11 @@ List<Draft> _ics(String text) {
       .replaceAll('\\,', ',')
       .replaceAll('\\;', ';')
       .replaceAll('\\\\', '\\');
+  var todo = false;
   for (final line in lines) {
     if (line == 'BEGIN:VTODO' || line == 'BEGIN:VEVENT') {
       item = {};
+      todo = line == 'BEGIN:VTODO';
     } else if (line.startsWith('END:V') && item != null) {
       final title = plain(item['SUMMARY'] ?? '').trim();
       if (title.isNotEmpty) {
@@ -288,7 +309,10 @@ List<Draft> _ics(String text) {
           Draft(
             title: title,
             notes: plain(item['DESCRIPTION'] ?? ''),
-            date: _date(item['DUE'] ?? item['DTSTART'] ?? ''),
+            date: _date(item['DUE'] ?? (todo ? '' : item['DTSTART'] ?? '')),
+            planned: todo || item['DUE'] != null
+                ? _date(item['DTSTART'] ?? '')
+                : null,
             done: item['STATUS'] == 'COMPLETED',
           ),
         );
@@ -297,6 +321,73 @@ List<Draft> _ics(String text) {
     } else if (item != null && line.contains(':')) {
       final i = line.indexOf(':');
       item[line.substring(0, i).split(';').first] = line.substring(i + 1);
+    }
+  }
+  return out;
+}
+
+/// Tiko's own JSON export. Other JSON is not a task list.
+List<Draft> _json(Object? data) {
+  if (data case {'task': final List<dynamic> tasks}) {
+    final projects = {
+      for (final p in data['project'] as List? ?? const [])
+        if (p case {'id': final String id, 'name': final String name}) id: name,
+    };
+    final live = [
+      for (final t in tasks)
+        if (t is Map && t['title'] is String && t['deletedAt'] == null) t,
+    ];
+    Draft draft(Map<dynamic, dynamic> t, bool child) => Draft(
+      title: t['title'] as String,
+      notes: t['notes'] is String ? t['notes'] as String : '',
+      list: projects[t['projectId']] ?? '',
+      tags: [...?(t['tags'] as List?)?.whereType<String>()],
+      priority: t['priority'] is int ? t['priority'] as int : 0,
+      date: _date(t['deadline'] is String ? t['deadline'] as String : ''),
+      planned: _date(t['planned'] is String ? t['planned'] as String : ''),
+      done: t['status'] == 'done',
+      child: child,
+    );
+    return [
+      for (final t in live.where((t) => t['parentId'] == null)) ...[
+        draft(t, false),
+        for (final k in live.where((k) => k['parentId'] == t['id']))
+          draft(k, true),
+      ],
+    ];
+  }
+  return const [];
+}
+
+/// A plain list or a Markdown checklist, with `##` headings as lists.
+List<Draft> _lines(String text) {
+  final out = <Draft>[];
+  var list = '';
+  final box = RegExp(r'^\[( |x|X)\]\s*');
+  final due = RegExp(r'\s*\(due (\d{4}-\d{2}-\d{2})\)$');
+  for (final line in text.split('\n')) {
+    final heading = RegExp(r'^(#+)\s+(.*)').firstMatch(line.trim());
+    if (heading != null) {
+      if (heading[1]!.length > 1) {
+        list = heading[2] == 'Inbox' ? '' : heading[2]!;
+      }
+      continue;
+    }
+    for (final item in parseOutline(line.trim())) {
+      final mark = box.firstMatch(item.title);
+      var title = item.title.replaceFirst(box, '');
+      final when = due.firstMatch(title);
+      title = title.replaceFirst(due, '');
+      if (title.isEmpty) continue;
+      out.add(
+        Draft(
+          title: title,
+          list: list,
+          done: mark != null && mark[1] != ' ',
+          date: when == null ? null : _date(when[1]!),
+          child: out.isNotEmpty && line.startsWith(RegExp(r'\s')),
+        ),
+      );
     }
   }
   return out;
@@ -317,6 +408,7 @@ void applyImport(Planner p, List<Draft> drafts) => p.store.change('Import', () {
       'tags': d.tags.isEmpty ? null : d.tags,
       'priority': d.priority == 0 ? null : d.priority,
       'deadline': d.date == null ? null : dayKey(d.date!),
+      'planned': d.planned == null ? null : dayKey(d.planned!),
       if (d.done) 'status': 'done',
       if (d.done) 'completedAt': p.now.millisecondsSinceEpoch,
     });

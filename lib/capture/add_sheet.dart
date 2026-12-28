@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/life.dart';
 import '../app/deps.dart';
 import '../domain/day.dart';
 import '../domain/insight.dart';
@@ -7,27 +8,39 @@ import '../domain/repeat.dart';
 import '../ui/common.dart';
 import 'bulk_add.dart';
 
-Future<void> showAddSheet(BuildContext context, Deps deps, {String? initial}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: AddSheet(deps: deps, initial: initial),
-      ),
-    );
+Future<void> showAddSheet(
+  BuildContext context,
+  Deps deps, {
+  String? initial,
+  bool today = false,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  // Dragging would close it without asking about typed text.
+  enableDrag: false,
+  builder: (context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: AddSheet(deps: deps, initial: initial, today: today),
+  ),
+);
 
 enum _Slot { when, duration, project, priority }
 
 /// The guided sentence and the quick forms.
 class AddSheet extends StatefulWidget {
-  const AddSheet({super.key, required this.deps, this.initial});
+  const AddSheet({
+    super.key,
+    required this.deps,
+    this.initial,
+    this.today = false,
+  });
 
   final Deps deps;
   final String? initial;
+
+  /// Opened from Today, so the new task is planned for today.
+  final bool today;
 
   @override
   State<AddSheet> createState() => _AddSheetState();
@@ -38,7 +51,11 @@ class _AddSheetState extends State<AddSheet> {
   final _amount = TextEditingController();
   bool _form = false;
   var _slot = _Slot.when;
-  String? _when;
+  late String? _when = widget.today ? 'Today' : null;
+
+  /// The chosen reminder; null until the person picks.
+  String? _remind;
+  bool _missing = false;
   DateTime? _picked;
   int? _duration;
   String? _projectId;
@@ -86,33 +103,68 @@ class _AddSheetState extends State<AddSheet> {
 
   Future<void> _chooseWhen(String? w) async {
     if (w == 'Pick date') {
-      _picked = await pickDay(context, today);
+      _picked = await pickDay(context, today, first: today);
       if (_picked == null || !mounted) return;
     }
     setState(() {
       _when = w;
-      _slot = _Slot.duration;
+      if (w != null) _slot = _Slot.duration;
     });
+  }
+
+  bool get _due => _form && _kind == 'Bill';
+
+  /// The day the task will carry.
+  DateTime? get _day => _date ?? (_due ? today : null);
+
+  /// Reminder choices that can still ring.
+  Map<String, Map<String, dynamic>> get _reminders {
+    final day = _day;
+    if (day == null) return const {};
+    final from = _due ? 'deadline' : 'planned';
+    bool ahead(int before, int at) => DateTime(
+      day.year,
+      day.month,
+      day.day - before,
+      at ~/ 60,
+    ).isAfter(deps.planner.now);
+    return {
+      for (final (label, before, at) in const [
+        ('At 09:00', 0, 540),
+        ('At 18:00', 0, 1080),
+        ('Day before, 18:00', 1, 1080),
+      ])
+        if (ahead(before, at)) label: {'from': from, 'days': before, 'at': at},
+    };
+  }
+
+  /// A bill reminds the day before unless told otherwise.
+  String get _reminder {
+    final chosen = _remind ?? (_due ? 'Day before, 18:00' : '');
+    return _reminders.containsKey(chosen) ? chosen : '';
   }
 
   void _save() {
     final title = _title.text.trim();
-    if (title.isEmpty) return;
+    if (title.isEmpty) {
+      setState(() => _missing = true);
+      return;
+    }
     final planner = deps.planner;
+    var where = 'Habits';
     if (_form && _kind == 'Habit') {
-      deps.store.put('habit', {
-        'id': deps.store.newId(),
-        'name': title,
-        'measure': 'yes',
-        'target': 1,
-        'perWeek': 7,
-        'days': <String, int>{},
-        'rest': <String>[],
-      });
+      Life(deps.store).addHabit(title);
     } else {
-      final due = _form && (_kind == 'Bill');
-      final date = _date ?? (due ? today : null);
+      final due = _due;
+      final date = _day;
+      final reminder = _reminders[_reminder];
+      where = date == today
+          ? 'Today'
+          : date != null
+          ? shortDay(date, today)
+          : planner.project(_projectId)?.name ?? 'Inbox';
       planner.add(title, {
+        if (reminder != null) 'reminders': [reminder],
         if (date != null) (due ? 'deadline' : 'planned'): dayKey(date),
         if (_when == 'Tonight') 'evening': true,
         'estimate': _duration,
@@ -142,11 +194,20 @@ class _AddSheetState extends State<AddSheet> {
       });
     }
     Navigator.pop(context);
-    undoBar(context, deps, 'Added');
+    undoBar(
+      context,
+      deps,
+      where == 'Today' || where == 'Inbox' || where == 'Habits'
+          ? 'Added to $where'
+          : 'Added: $where',
+    );
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  Widget build(BuildContext context) =>
+      Guard(dirty: () => _title.text.trim().isNotEmpty, child: _sheet(context));
+
+  Widget _sheet(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,31 +224,45 @@ class _AddSheetState extends State<AddSheet> {
               tooltip: 'Add many at once',
               onPressed: () async {
                 final nav = Navigator.of(context);
+                final typed = _title.text.trim();
                 nav.pop();
                 await nav.push(
-                  MaterialPageRoute<void>(builder: (_) => BulkAdd(deps: deps)),
+                  MaterialPageRoute<void>(
+                    builder: (_) => BulkAdd(deps: deps, initial: typed),
+                  ),
                 );
               },
               icon: const Icon(Icons.format_list_bulleted),
             ),
             IconButton(
               tooltip: 'Close',
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.maybePop(context),
               icon: const Icon(Icons.close),
             ),
           ],
         ),
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: false, label: Text('Guided')),
-            ButtonSegment(value: true, label: Text('Form')),
-          ],
-          selected: {_form},
-          onSelectionChanged: (v) => setState(() => _form = v.single),
+        Choices<bool>(
+          options: const {false: 'Guided', true: 'Form'},
+          value: _form,
+          onSelected: (v) => setState(() => _form = v!),
         ),
         const SizedBox(height: 12),
         ...(_form ? _quickForm() : _guided()),
+        if (_reminders.isNotEmpty && !(_form && _kind == 'Habit')) ...[
+          const Section('Remind me'),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final label in ['', ..._reminders.keys])
+                ChoiceChip(
+                  key: Key('remind-$label'),
+                  label: Text(label.isEmpty ? 'No' : label),
+                  selected: _reminder == label,
+                  onSelected: (_) => setState(() => _remind = label),
+                ),
+            ],
+          ),
+        ],
         ..._hints(),
         const SizedBox(height: 16),
         SizedBox(
@@ -239,10 +314,13 @@ class _AddSheetState extends State<AddSheet> {
     key: const Key('title'),
     controller: _title,
     autofocus: true,
-    onChanged: (_) => setState(() {}),
+    onChanged: (_) => setState(() => _missing = false),
     keyboardType: type,
     textCapitalization: TextCapitalization.sentences,
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(
+      labelText: label,
+      errorText: _missing ? 'Type what you need to do' : null,
+    ),
     onSubmitted: (_) => _save(),
   );
 
@@ -300,6 +378,7 @@ class _AddSheetState extends State<AddSheet> {
             options: same(_whens),
             value: _when,
             onSelected: _chooseWhen,
+            clearable: true,
           ),
           _Slot.duration => Choices<int>(
             options: _durations,
@@ -330,7 +409,14 @@ class _AddSheetState extends State<AddSheet> {
 
   List<Widget> _quickForm() => [
     Choices<String>(
-      options: same(['Task', 'Bill', 'Errand', 'Call', 'Habit']),
+      options: same([
+        'Task',
+        'Bill',
+        'Errand',
+        'Call',
+        // Habits have no home in Simple mode.
+        if (deps.mode != 'simple') 'Habit',
+      ]),
       value: _kind,
       onSelected: (v) => setState(() {
         _kind = v!;

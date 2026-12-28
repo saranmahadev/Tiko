@@ -59,12 +59,10 @@ Future<Uint8List> makeBackup(
   );
 }
 
-/// Replaces all records with the backup's. Changes nothing if it fails.
-Future<void> restoreBackup(
-  Store store,
-  List<int> file,
-  String passphrase,
-) async {
+typedef Backup = ({Map<String, List<Doc>> docs, Map<String, Uint8List> blobs});
+
+/// Opens a backup without changing anything.
+Future<Backup> readBackup(List<int> file, String passphrase) async {
   final Map<String, List<Doc>> next;
   final blobs = <String, Uint8List>{};
   try {
@@ -107,6 +105,12 @@ Future<void> restoreBackup(
   } catch (_) {
     throw const BackupError('Not a Tiko backup.');
   }
+  return (docs: next, blobs: blobs);
+}
+
+/// Replaces all records with the backup's.
+void applyBackup(Store store, Backup backup) {
+  final (docs: next, :blobs) = backup;
   // This phone's lock stays.
   final keep = [
     for (final doc in store.all('setting'))
@@ -117,3 +121,10 @@ Future<void> restoreBackup(
     'setting': [...?next['setting'], ...keep],
   }, blobs: blobs);
 }
+
+/// Replaces all records with the backup's. Changes nothing if it fails.
+Future<void> restoreBackup(
+  Store store,
+  List<int> file,
+  String passphrase,
+) async => applyBackup(store, await readBackup(file, passphrase));

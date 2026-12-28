@@ -64,8 +64,13 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  void _add([String? text]) =>
-      showAddSheet(context, widget.deps, initial: text);
+  /// Added from Today, a task is planned for today; shared text is not.
+  void _add([String? text]) => showAddSheet(
+    context,
+    widget.deps,
+    initial: text,
+    today: _tab == 0 && text == null,
+  );
 
   @override
   Widget build(BuildContext context) {

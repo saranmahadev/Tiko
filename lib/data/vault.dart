@@ -71,9 +71,21 @@ class Snapshots {
 
   static const keep = 7;
 
-  /// Newest first.
-  Future<List<String>> list() async =>
-      (await vault.list())..sort((a, b) => b.compareTo(a));
+  /// What was here before the last restore; kept apart from the daily ones.
+  static const beforeRestore = 'before-restore.tiko';
+
+  /// The copy from before a restore, then the daily ones, newest first.
+  Future<List<String>> list() async {
+    final all = await vault.list();
+    return [
+      if (all.contains(beforeRestore)) beforeRestore,
+      ...all.where((n) => n != beforeRestore).toList()
+        ..sort((a, b) => b.compareTo(a)),
+    ];
+  }
+
+  Future<void> keepCurrent() async =>
+      vault.write(beforeRestore, await makeBackup(store, _key, rounds: 1));
 
   Future<void> takeIfDue() async {
     final name = 'snapshot-${dayKey(store.clock())}.tiko';
@@ -83,7 +95,8 @@ class Snapshots {
     _busy = true;
     try {
       await vault.write(name, await makeBackup(store, _key, rounds: 1));
-      for (final old in (await list()).skip(keep)) {
+      final daily = (await list()).where((n) => n != beforeRestore);
+      for (final old in daily.skip(keep)) {
         await vault.delete(old);
       }
     } finally {
@@ -91,8 +104,11 @@ class Snapshots {
     }
   }
 
-  Future<void> restore(String name) async =>
-      restoreBackup(store, await vault.read(name), _key);
+  Future<void> restore(String name) async {
+    final backup = await readBackup(await vault.read(name), _key);
+    await keepCurrent();
+    applyBackup(store, backup);
+  }
 
   Future<void> clear() async {
     for (final name in await vault.list()) {

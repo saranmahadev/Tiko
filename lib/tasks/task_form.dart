@@ -1,5 +1,11 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/task.dart';
+import '../domain/reminders.dart';
+import '../data/planner.dart';
+import '../app/sync.dart';
 import '../app/deps.dart';
 import '../domain/day.dart';
 import '../domain/repeat.dart';
@@ -112,6 +118,11 @@ class _TaskFormState extends State<TaskForm> {
     );
   }
 
+  bool get _dirty => _changes.entries.any((e) {
+    final old = e.key == 'tags' ? _old.tags.join(', ') : _old.doc[e.key];
+    return jsonEncode(e.value) != jsonEncode(old);
+  });
+
   Future<void> _save() async {
     final changes = {..._changes};
     final tags = changes['tags'];
@@ -122,7 +133,8 @@ class _TaskFormState extends State<TaskForm> {
       ];
     }
     if (changes['title'] == null && changes.containsKey('title')) {
-      changes.remove('title');
+      say(context, 'A task needs a title.');
+      return;
     }
     var all = true;
     if (_old.repeat != null && changes.isNotEmpty) {
@@ -157,6 +169,19 @@ class _TaskFormState extends State<TaskForm> {
     final projects = planner.projects().toList();
     final repeat = _value('repeat') as Map?;
     final reminders = (_value('reminders') as List? ?? const []);
+    return Guard(
+      dirty: () => _dirty,
+      child: _form(context, planner, projects, repeat, reminders),
+    );
+  }
+
+  Widget _form(
+    BuildContext context,
+    Planner planner,
+    List<Project> projects,
+    Map<dynamic, dynamic>? repeat,
+    List<dynamic> reminders,
+  ) {
     return Screen(
       title: 'All fields',
       footer: FilledButton(
@@ -173,9 +198,9 @@ class _TaskFormState extends State<TaskForm> {
           initial: _old.tags.join(', '),
         ),
         const Section('Dates'),
-        _date('start', 'Start (hidden until then)'),
-        _date('planned', 'Planned (your intention)'),
-        _date('deadline', 'Deadline (real consequence)'),
+        _date('start', 'Hide until'),
+        _date('planned', 'Do on'),
+        _date('deadline', 'Due by'),
         Choices<String>(
           options: const {'week': 'This week', 'month': 'This month'},
           value: _value('loose') as String?,
@@ -223,6 +248,12 @@ class _TaskFormState extends State<TaskForm> {
             final result = await push<List<Map<String, dynamic>>>(
               context,
               ReminderEditor(
+                when: (r) => reminderTime(
+                  Task({..._old.doc, ..._changes}),
+                  r,
+                  quietHours(widget.deps.store.setting('quiet')),
+                ),
+                now: planner.now,
                 initial: [
                   for (final r in reminders)
                     Map<String, dynamic>.from(r as Map),

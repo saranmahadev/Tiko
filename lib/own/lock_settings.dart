@@ -21,7 +21,13 @@ class LockSettings extends StatelessWidget {
           value: lock.enabled,
           onChanged: (on) async {
             if (!on) {
-              lock.disable();
+              final pin = await askText(context, 'Current PIN', obscure: true);
+              if (pin == null) return;
+              if (await lock.check(pin)) {
+                lock.disable();
+              } else if (context.mounted) {
+                say(context, 'That PIN is not right.');
+              }
               return;
             }
             final pin = await askText(

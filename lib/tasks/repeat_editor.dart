@@ -25,8 +25,19 @@ class _RepeatEditorState extends State<RepeatEditor> {
   late int? _left = _old?.left;
   late bool _paused = _old?.paused ?? false;
 
+  bool _touched = false;
+
   @override
-  Widget build(BuildContext context) => Screen(
+  void setState(VoidCallback fn) {
+    _touched = true;
+    super.setState(fn);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Guard(dirty: () => _touched, child: _screen(context));
+
+  Widget _screen(BuildContext context) => Screen(
     title: 'Repeat',
     footer: FilledButton(
       onPressed: () => Navigator.pop(

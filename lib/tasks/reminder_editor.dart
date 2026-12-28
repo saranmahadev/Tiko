@@ -6,9 +6,13 @@ import '../ui/common.dart';
 
 /// Returns the reminder list, or null if closed.
 class ReminderEditor extends StatefulWidget {
-  const ReminderEditor({super.key, required this.initial});
+  const ReminderEditor({super.key, required this.initial, this.when, this.now});
 
   final List<Map<String, dynamic>> initial;
+
+  /// When a reminder would ring for this task, if it can.
+  final DateTime? Function(Map<String, dynamic>)? when;
+  final DateTime? now;
 
   @override
   State<ReminderEditor> createState() => _ReminderEditorState();
@@ -21,8 +25,31 @@ class _ReminderEditorState extends State<ReminderEditor> {
   void _add(Map<String, dynamic> r) =>
       setState(() => _all.add({...r, if (_persistent) 'persistent': true}));
 
+  String? _problem(Map<String, dynamic> r) {
+    final when = widget.when;
+    if (when == null) return null;
+    final at = when(r);
+    if (at == null) {
+      final date = r['from'] == 'deadline' ? 'Due by' : 'Do on';
+      return 'Set "$date" first, or this will not ring';
+    }
+    if (!at.isAfter(widget.now!) && r['persistent'] != true) {
+      return 'That time has passed, so it will not ring';
+    }
+    return null;
+  }
+
   @override
-  Widget build(BuildContext context) => Screen(
+  Widget build(BuildContext context) => PopScope<Object?>(
+    canPop: false,
+    // Going back keeps what was added, like Done.
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) Navigator.pop(context, _all);
+    },
+    child: _screen(context),
+  );
+
+  Widget _screen(BuildContext context) => Screen(
     title: 'Reminders',
     footer: FilledButton(
       onPressed: () => Navigator.pop(context, _all),
@@ -33,6 +60,7 @@ class _ReminderEditorState extends State<ReminderEditor> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(reminderLabel(r)),
+          subtitle: _problem(r) == null ? null : Text(_problem(r)!),
           trailing: IconButton(
             tooltip: 'Remove reminder',
             icon: const Icon(Icons.close),

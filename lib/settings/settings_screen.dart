@@ -103,7 +103,7 @@ class SettingsScreen extends StatelessWidget {
             onSelected: (v) => store.setSetting('swipe.$side', v!),
           ),
         ],
-        const Section('Keyboard (Ctrl+K opens the command palette)'),
+        const Section('With a keyboard attached (Ctrl+K: all actions)'),
         for (final MapEntry(key: action, value: (label, fallback))
             in shortcutActions.entries)
           Link(

@@ -13,15 +13,100 @@ Future<T?> push<T>(BuildContext context, Widget screen) =>
 
 /// Says what happened and offers to take it back.
 void undoBar(BuildContext context, Deps deps, String message) {
-  ScaffoldMessenger.of(context)
+  final token = deps.store.undoToken;
+  final messenger = ScaffoldMessenger.of(context);
+  messenger
     ..removeCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(message),
         persist: false,
-        action: SnackBarAction(label: 'Undo', onPressed: deps.store.undo),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            if (identical(deps.store.undoToken, token)) {
+              deps.store.undo();
+              return;
+            }
+            messenger.showSnackBar(
+              const SnackBar(
+                content: Text('Not undone: other things changed since.'),
+              ),
+            );
+          },
+        ),
       ),
     );
+}
+
+/// Asks before something that cannot be taken back.
+Future<bool> confirm(
+  BuildContext context,
+  String title, {
+  String? body,
+  required String yes,
+  String no = 'Cancel',
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: body == null ? null : Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(no),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(yes),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+/// Going back asks first when there is something to lose.
+class Guard extends StatelessWidget {
+  const Guard({super.key, required this.dirty, required this.child});
+
+  final bool Function() dirty;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (popped, _) async {
+      if (popped) return;
+      final navigator = Navigator.of(context);
+      if (!dirty() ||
+          await confirm(
+            context,
+            'Discard what you typed?',
+            yes: 'Discard',
+            no: 'Keep editing',
+          )) {
+        navigator.pop();
+      }
+    },
+    child: child,
+  );
+}
+
+/// Ticks a task off and says what happened, including when it comes back.
+void finish(BuildContext context, Deps deps, Task task, bool done) {
+  final planner = deps.planner;
+  planner.complete(task.id, done: done);
+  if (!done) return;
+  var message = 'Done: ${task.title}';
+  final after = planner.task(task.id);
+  final next = after?.planned ?? after?.deadline;
+  if (task.repeat != null && after != null && !after.done && next != null) {
+    message = 'Done. Next: ${shortDay(next, planner.day)}';
+  } else if (deps.store.setting('rewards') == 'yes') {
+    message = rewardFor(planner) ?? message;
+  }
+  undoBar(context, deps, message);
 }
 
 void say(BuildContext context, String message) => ScaffoldMessenger.of(context)
@@ -257,11 +342,20 @@ String taskMeta(Task t, DateTime today, {bool showDay = false}) => [
 
 /// One task: tick to finish, tap to open, swipe to plan or snooze.
 class TaskRow extends StatelessWidget {
-  const TaskRow(this.deps, this.task, {super.key, this.showDay = false});
+  const TaskRow(
+    this.deps,
+    this.task, {
+    super.key,
+    this.showDay = false,
+    this.opens = true,
+  });
 
   final Deps deps;
   final Task task;
   final bool showDay;
+
+  /// False on the task's own screen.
+  final bool opens;
 
   @override
   Widget build(BuildContext context) {
@@ -295,17 +389,12 @@ class TaskRow extends StatelessWidget {
                 key: Key('check-${task.title}'),
                 semanticLabel: 'Done ${task.title}',
                 value: task.done,
-                onChanged: (v) {
-                  planner.complete(task.id, done: v!);
-                  if (!v) return;
-                  final reward = deps.store.setting('rewards') == 'yes'
-                      ? rewardFor(deps.planner)
-                      : null;
-                  undoBar(context, deps, reward ?? 'Done: ${task.title}');
-                },
+                onChanged: (v) => finish(context, deps, task, v!),
               ),
         title: Text(
           task.title,
+          maxLines: opens ? 3 : null,
+          overflow: opens ? TextOverflow.ellipsis : null,
           style: task.closed
               ? TextStyle(
                   decoration: TextDecoration.lineThrough,
@@ -319,7 +408,9 @@ class TaskRow extends StatelessWidget {
             : task.priority > 0
             ? PriorityBars(task.priority)
             : null,
-        onTap: () => push(context, TaskScreen(deps: deps, id: task.id)),
+        onTap: opens
+            ? () => push(context, TaskScreen(deps: deps, id: task.id))
+            : null,
       ),
     );
   }
@@ -337,8 +428,7 @@ void swipe(BuildContext context, Deps deps, Task task, String action) {
     case 'snooze':
       move = addDays(planner.day, 8 - planner.day.weekday);
     case 'done':
-      planner.complete(task.id, done: !task.done);
-      undoBar(context, deps, 'Done: ${task.title}');
+      finish(context, deps, task, !task.done);
     case 'delete':
       planner.delete(task.id);
       undoBar(context, deps, 'Moved to trash');
@@ -371,13 +461,16 @@ class _Swipe extends StatelessWidget {
   );
 }
 
-Future<DateTime?> pickDay(BuildContext context, DateTime initial) =>
-    showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(initial.year - 2),
-      lastDate: DateTime(initial.year + 10),
-    );
+Future<DateTime?> pickDay(
+  BuildContext context,
+  DateTime initial, {
+  DateTime? first,
+}) => showDatePicker(
+  context: context,
+  initialDate: initial,
+  firstDate: first ?? DateTime(initial.year - 2),
+  lastDate: DateTime(initial.year + 10),
+);
 
 /// Asks for one line of text.
 Future<String?> askText(

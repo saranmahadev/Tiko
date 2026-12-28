@@ -60,10 +60,10 @@ class _WelcomeState extends State<Welcome> {
       );
     }
     return Screen(
-      title: 'How much do you want to see?',
+      title: 'Choose your view',
       footer: FilledButton(onPressed: _finish, child: const Text('Continue')),
       children: [
-        const Text('You can change this at any time.'),
+        const Text('How much to show. You can change this at any time.'),
         for (final MapEntry(key: id, value: (name, about)) in modes.entries)
           Panel(
             key: Key('mode-$id'),

@@ -41,6 +41,12 @@ class Store extends ChangeNotifier {
   /// What the last undoable step did, or null if there is nothing to undo.
   String? get undoLabel => _undo.isEmpty ? null : _undo.last.$1;
 
+  /// Identifies the last step, so a message undoes only its own.
+  Object? get undoToken => _undo.isEmpty ? null : _undo.last.$2;
+
+  /// Redraws when something outside the data changed, such as the date.
+  void touch() => notifyListeners();
+
   /// Groups every write in [body] into one undo step and one notification.
   T change<T>(String label, T Function() body) {
     if (_open != null) return body();

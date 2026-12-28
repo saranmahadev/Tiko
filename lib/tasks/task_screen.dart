@@ -30,6 +30,7 @@ class TaskScreen extends StatelessWidget {
     final kids = planner.subtasks(id);
     final (done, total) = planner.progress(id);
     final project = planner.project(t.projectId);
+    final simple = deps.mode == 'simple';
     return Screen(
       title: project?.name ?? 'Inbox',
       actions: [
@@ -50,15 +51,16 @@ class TaskScreen extends StatelessWidget {
         ),
       ],
       children: [
-        TaskRow(deps, t, showDay: true),
-        OutlinedButton.icon(
-          key: const Key('focus'),
-          onPressed: () => push(context, FocusScreen(deps: deps, taskId: id)),
-          icon: const Icon(Icons.timer_outlined),
-          label: Text(
-            t.spent == 0 ? 'Focus' : 'Focus · ${minutes(t.spent)} logged',
+        TaskRow(deps, t, showDay: true, opens: false),
+        if (!simple)
+          OutlinedButton.icon(
+            key: const Key('focus'),
+            onPressed: () => push(context, FocusScreen(deps: deps, taskId: id)),
+            icon: const Icon(Icons.timer_outlined),
+            label: Text(
+              t.spent == 0 ? 'Focus' : 'Focus · ${minutes(t.spent)} logged',
+            ),
           ),
-        ),
         if (t.notes.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -90,17 +92,18 @@ class TaskScreen extends StatelessWidget {
               });
             },
           ),
-        TextButton.icon(
-          key: const Key('if-then'),
-          onPressed: () async {
-            final cue = await askText(context, 'When…', initial: t.ifThen);
-            if (cue != null) {
-              planner.update(id, {'ifThen': cue.isEmpty ? null : cue});
-            }
-          },
-          icon: const Icon(Icons.bolt_outlined),
-          label: const Text('If-then cue'),
-        ),
+        if (!simple)
+          TextButton.icon(
+            key: const Key('if-then'),
+            onPressed: () async {
+              final cue = await askText(context, 'When…', initial: t.ifThen);
+              if (cue != null) {
+                planner.update(id, {'ifThen': cue.isEmpty ? null : cue});
+              }
+            },
+            icon: const Icon(Icons.bolt_outlined),
+            label: const Text('Add a cue: when I…'),
+          ),
         Section('Steps', trailing: total == 0 ? null : '$done of $total'),
         if (total > 0)
           LinearProgressIndicator(value: done / total, minHeight: 6),
@@ -142,21 +145,25 @@ class TaskScreen extends StatelessWidget {
             icon: const Icon(Icons.copy_all),
             label: const Text('Save as template'),
           ),
-        TextButton.icon(
-          onPressed: () async {
-            final q = await askText(context, 'Link to a task named');
-            if (q == null || q.isEmpty) return;
-            final hit = planner.search(q).where((x) => x.id != id).firstOrNull;
-            if (hit != null) {
-              planner.update(id, {
-                'links': {...t.links, hit.id}.toList(),
-              }, 'Link');
-            }
-          },
-          icon: const Icon(Icons.link),
-          label: const Text('Link a task'),
-        ),
-        if (planner.history(id).isNotEmpty)
+        if (!simple)
+          TextButton.icon(
+            onPressed: () async {
+              final q = await askText(context, 'Link to a task named');
+              if (q == null || q.isEmpty) return;
+              final hit = planner
+                  .search(q)
+                  .where((x) => x.id != id)
+                  .firstOrNull;
+              if (hit != null) {
+                planner.update(id, {
+                  'links': {...t.links, hit.id}.toList(),
+                }, 'Link');
+              }
+            },
+            icon: const Icon(Icons.link),
+            label: const Text('Link a task'),
+          ),
+        if (!simple && planner.history(id).isNotEmpty)
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             shape: const Border(),
@@ -174,7 +181,8 @@ class TaskScreen extends StatelessWidget {
                 ),
             ],
           ),
-        const Section('Files'),
+        if (!simple || planner.attachments(id).isNotEmpty)
+          const Section('Files'),
         for (final (fid, name, size) in planner.attachments(id))
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -194,21 +202,22 @@ class TaskScreen extends StatelessWidget {
               },
             ),
           ),
-        TextButton.icon(
-          onPressed: () async {
-            final picked = await deps.device.pickFile();
-            if (picked == null || !context.mounted) return;
-            if (picked.$2.length > Planner.maxAttachment) {
-              say(context, 'Attachments can be up to 10 MB.');
-              return;
-            }
-            planner.attach(id, picked.$1, picked.$2);
-          },
-          icon: const Icon(Icons.attach_file),
-          label: const Text('Attach a file'),
-        ),
+        if (!simple)
+          TextButton.icon(
+            onPressed: () async {
+              final picked = await deps.device.pickFile();
+              if (picked == null || !context.mounted) return;
+              if (picked.$2.length > Planner.maxAttachment) {
+                say(context, 'Attachments can be up to 10 MB.');
+                return;
+              }
+              planner.attach(id, picked.$1, picked.$2);
+            },
+            icon: const Icon(Icons.attach_file),
+            label: const Text('Attach a file'),
+          ),
 
-        const Section('Snooze'),
+        const Section('Ask me again'),
         Wrap(
           spacing: 8,
           children: [
@@ -248,7 +257,7 @@ class TaskScreen extends StatelessWidget {
             ),
           ],
         ),
-        const Section('Plan'),
+        const Section('Move to'),
         Wrap(
           spacing: 8,
           children: [

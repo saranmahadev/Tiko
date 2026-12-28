@@ -15,7 +15,12 @@ Widget _bar(BuildContext context, String label, double share, String value) =>
           Row(
             children: [
               Expanded(child: Text(label)),
-              Text(value, style: Theme.of(context).textTheme.bodySmall),
+              Flexible(
+                child: Text(
+                  value,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 4),

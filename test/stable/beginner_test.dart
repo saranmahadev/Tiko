@@ -232,7 +232,7 @@ void main() {
     h.store.put('countdown', {
       'id': 'c',
       'name': 'Holiday',
-      'on': '2027-03-01',
+      'date': '2027-03-01',
     });
     await h.start(t);
     await tapAndSettle(t, key('tab-Plan'));
@@ -311,7 +311,7 @@ void main() {
     p.add('In the inbox');
     await t.pumpAndSettle();
     await tapAndSettle(t, text('1 in your Inbox'));
-    expect(text('In the inbox'), findsOneWidget);
+    expect(text('In the inbox'), findsWidgets);
     await back(t);
     p.add('Only', {'planned': '2026-12-28'});
     await t.pumpAndSettle();

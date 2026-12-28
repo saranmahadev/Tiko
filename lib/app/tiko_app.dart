@@ -34,6 +34,8 @@ class _TikoAppState extends State<TikoApp> {
     // The day may have changed while the app was away.
     _lifecycle = AppLifecycleListener(
       onResume: () {
+        // The day may have changed while away.
+        deps.store.touch();
         _sync.run();
         deps.snapshots?.takeIfDue();
       },

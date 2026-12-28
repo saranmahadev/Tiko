@@ -88,7 +88,7 @@ Harness seeded(String mode) {
   p.delete(p.add('Binned $_long').id);
   p.addEvent(_long, p.day, 720, 30);
   p.addGoal(_long, _long, [project.id]);
-  h.store.put('countdown', {'id': 'c', 'name': _long, 'on': '2027-03-01'});
+  h.store.put('countdown', {'id': 'c', 'name': _long, 'date': '2027-03-01'});
   h.store.put('habit', {
     'id': 'hb',
     'name': _long,

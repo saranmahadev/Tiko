@@ -18,7 +18,7 @@ class DataScreen extends StatelessWidget {
   Future<void> _backup(BuildContext context) async {
     final pass = await askText(
       context,
-      'Passphrase for the backup',
+      'Passphrase, 8 characters or more. It cannot be recovered.',
       obscure: true,
     );
     if (pass == null || !context.mounted) return;
@@ -26,9 +26,20 @@ class DataScreen extends StatelessWidget {
       say(context, 'Use at least 8 characters.');
       return;
     }
+    final again = await askText(context, 'Type it again', obscure: true);
+    if (again == null || !context.mounted) return;
+    if (again != pass) {
+      say(context, 'The passphrases did not match. Nothing was saved.');
+      return;
+    }
     final file = await makeBackup(deps.store, pass, rounds: deps.pinRounds);
     final saved = await deps.device.saveFile('tiko.backup', file);
-    if (context.mounted && saved) say(context, 'Backup saved');
+    if (!saved) return;
+    deps.store.setSetting(
+      'lastBackup',
+      '${deps.store.clock().millisecondsSinceEpoch}',
+    );
+    if (context.mounted) say(context, 'Backup saved');
   }
 
   Future<void> _restore(BuildContext context) async {
@@ -37,7 +48,25 @@ class DataScreen extends StatelessWidget {
     final pass = await askText(context, 'Passphrase', obscure: true);
     if (pass == null) return;
     try {
-      await restoreBackup(deps.store, file, pass);
+      final backup = await readBackup(file, pass);
+      if (!context.mounted) return;
+      final here = deps.planner.tasks().length;
+      final there = (backup.docs['task'] ?? const [])
+          .where((t) => t['deletedAt'] == null)
+          .length;
+      if (!await confirm(
+        context,
+        'Replace $here task${here == 1 ? '' : 's'} here with $there from '
+        'the backup?',
+        body: deps.snapshots == null
+            ? 'What is here now will be gone.'
+            : 'What is here now is kept under Daily snapshots.',
+        yes: 'Replace',
+      )) {
+        return;
+      }
+      await deps.snapshots?.keepCurrent();
+      applyBackup(deps.store, backup);
       if (context.mounted) say(context, 'Restored');
     } on BackupError catch (e) {
       deps.cues.play(Cue.error);
@@ -48,9 +77,17 @@ class DataScreen extends StatelessWidget {
   Future<void> _import(BuildContext context) async {
     final file = await deps.device.openFile();
     if (file == null || !context.mounted) return;
-    final drafts = parseImport(utf8.decode(file, allowMalformed: true));
+    var drafts = <Draft>[];
+    try {
+      drafts = parseImport(utf8.decode(file));
+    } on FormatException {
+      // Not text.
+    }
     if (drafts.isEmpty) {
-      say(context, 'No tasks found in that file.');
+      say(
+        context,
+        'No tasks found in that file. To bring back a backup, use Restore.',
+      );
       return;
     }
     await push(context, ImportPreview(deps: deps, drafts: drafts));
@@ -99,7 +136,11 @@ class DataScreen extends StatelessWidget {
         'Delete everything',
         onTap: () async {
           final word = await askText(context, 'Type DELETE to erase all data');
-          if (word != 'DELETE') return;
+          if (word == null || !context.mounted) return;
+          if (word.toUpperCase() != 'DELETE') {
+            say(context, 'Nothing was deleted.');
+            return;
+          }
           deps.store.replaceAll({});
           await deps.snapshots?.clear();
           await deps.device.setSecure(false);
@@ -161,9 +202,19 @@ class SnapshotList extends StatelessWidget {
             if (found.data?.isEmpty ?? false) const Empty('None yet.'),
             for (final name in found.data ?? const <String>[])
               Link(
-                name.replaceAll(RegExp(r'snapshot-|\.tiko'), ''),
+                name == Snapshots.beforeRestore
+                    ? 'Before the last restore'
+                    : name.replaceAll(RegExp(r'snapshot-|\.tiko'), ''),
                 value: 'Restore',
                 onTap: () async {
+                  if (!await confirm(
+                    context,
+                    'Replace everything with this snapshot?',
+                    body: 'What is here now is kept first.',
+                    yes: 'Replace',
+                  )) {
+                    return;
+                  }
                   await snapshots.restore(name);
                   if (context.mounted) say(context, 'Restored');
                 },
