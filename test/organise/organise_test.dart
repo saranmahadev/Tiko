@@ -148,6 +148,16 @@ void main() {
       (28, 'A'),
     ]);
   });
+
+  testWidgets('ORG-10 an archived project can be brought back', (t) async {
+    final old = p.addProject('Old flat');
+    p.updateProject(old.id, {'archived': true});
+    await h.start(t);
+    await tapAndSettle(t, find_('tab-Lists'));
+    await tapAndSettle(t, find.text('Archived projects'));
+    await tapAndSettle(t, find.text('Bring back'));
+    expect(p.projects().single.name, 'Old flat');
+  });
 }
 
 Finder find_(String key) => find.byKey(Key(key));

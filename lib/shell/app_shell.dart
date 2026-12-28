@@ -1,10 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../capture/add_sheet.dart';
 import '../dates/upcoming_screen.dart';
+import '../organise/search_screen.dart';
 import '../tasks/lists_screen.dart';
 import '../tasks/today_screen.dart';
+import '../ui/common.dart';
 import 'more_screen.dart';
 
 class AppShell extends StatefulWidget {
@@ -17,37 +20,98 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  static const _tabs = ['Today', 'Plan', 'Lists', 'More'];
+  static const _tabs = {
+    'Today': Icons.wb_sunny_outlined,
+    'Plan': Icons.calendar_month_outlined,
+    'Lists': Icons.list_alt,
+    'More': Icons.more_horiz,
+  };
   int _tab = 0;
+  late final AppLifecycleListener _lifecycle;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: KeyedSubtree(
-      key: Key('screen-${_tabs[_tab]}'),
-      child: switch (_tab) {
-        0 => TodayScreen(deps: widget.deps),
-        1 => UpcomingScreen(deps: widget.deps),
-        2 => ListsScreen(deps: widget.deps),
-        _ => MoreScreen(deps: widget.deps),
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        setState(() {}); // A new day shows a new Today.
+        _launched();
       },
-    ),
-    floatingActionButton: FloatingActionButton(
-      key: const Key('add'),
-      tooltip: 'Add a task',
-      onPressed: () => showAddSheet(context, widget.deps),
-      child: const Icon(Icons.add),
-    ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: _tab,
-      onDestinationSelected: (i) => setState(() => _tab = i),
-      destinations: [
-        for (final t in _tabs)
-          NavigationDestination(
-            key: Key('tab-$t'),
-            icon: const Icon(Icons.circle_outlined),
-            label: t,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _launched());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Acts on a shortcut, tile, widget or shared text.
+  Future<void> _launched() async {
+    final action = await widget.deps.device.takeLaunchAction();
+    if (action == null || !mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    if (action == 'today') {
+      setState(() => _tab = 0);
+    } else if (action == 'add') {
+      _add();
+    } else if (action.startsWith('share:')) {
+      _add(action.substring('share:'.length));
+    }
+  }
+
+  void _add([String? text]) =>
+      showAddSheet(context, widget.deps, initial: text);
+
+  @override
+  Widget build(BuildContext context) {
+    final names = _tabs.keys.toList();
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyN): _add,
+        const SingleActivator(LogicalKeyboardKey.slash): () =>
+            push(context, SearchScreen(deps: widget.deps)),
+        for (final (i, k) in [
+          LogicalKeyboardKey.digit1,
+          LogicalKeyboardKey.digit2,
+          LogicalKeyboardKey.digit3,
+          LogicalKeyboardKey.digit4,
+        ].indexed)
+          SingleActivator(k): () => setState(() => _tab = i),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          body: KeyedSubtree(
+            key: Key('screen-${names[_tab]}'),
+            child: switch (_tab) {
+              0 => TodayScreen(deps: widget.deps),
+              1 => UpcomingScreen(deps: widget.deps),
+              2 => ListsScreen(deps: widget.deps),
+              _ => MoreScreen(deps: widget.deps),
+            },
           ),
-      ],
-    ),
-  );
+          floatingActionButton: FloatingActionButton(
+            key: const Key('add'),
+            tooltip: 'Add a task',
+            onPressed: _add,
+            child: const Icon(Icons.add),
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: [
+              for (final MapEntry(key: name, value: icon) in _tabs.entries)
+                NavigationDestination(
+                  key: Key('tab-$name'),
+                  icon: Icon(icon),
+                  label: name,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

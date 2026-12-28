@@ -18,6 +18,7 @@ ThemeData tikoTheme(
   Brightness brightness, {
   bool highContrast = false,
   bool compact = false,
+  bool still = false,
 }) {
   final dark = brightness == Brightness.dark;
   final fg = dark ? TikoColors.pureWhite : TikoColors.inkBlack;
@@ -77,6 +78,11 @@ ThemeData tikoTheme(
     visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     splashFactory: NoSplash.splashFactory,
+    pageTransitionsTheme: still
+        ? const PageTransitionsTheme(
+            builders: {TargetPlatform.android: _NoTransition()},
+          )
+        : null,
     textTheme: TextTheme(
       displaySmall: style(40, FontWeight.w800),
       headlineMedium: style(28, FontWeight.w800),
@@ -161,4 +167,11 @@ ThemeData tikoTheme(
       iconTheme: WidgetStatePropertyAll(IconThemeData(color: fg)),
     ),
   );
+}
+
+class _NoTransition extends PageTransitionsBuilder {
+  const _NoTransition();
+
+  @override
+  Widget buildTransitions<T>(_, _, _, _, Widget child) => child;
 }

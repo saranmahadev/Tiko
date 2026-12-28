@@ -203,55 +203,58 @@ class _TaskFormState extends State<TaskForm> {
           value: _value('projectId') as String? ?? '',
           onSelected: (v) => _set('projectId', v == '' ? null : v),
         ),
-        const Section('Blocked by'),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final other in planner.tasks().where(
-              (t) =>
-                  t.id != widget.id &&
-                  (!t.closed && (t.projectId == _old.projectId) ||
-                      _old.blockedBy.contains(t.id)),
-            ))
-              FilterChip(
-                label: Text(other.title),
-                selected: ((_value('blockedBy') as List?) ?? const []).contains(
-                  other.id,
+        if (widget.deps.mode == 'power') ...[
+          const Section('Blocked by'),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final other in planner.tasks().where(
+                (t) =>
+                    t.id != widget.id &&
+                    (!t.closed && (t.projectId == _old.projectId) ||
+                        _old.blockedBy.contains(t.id)),
+              ))
+                FilterChip(
+                  label: Text(other.title),
+                  selected: ((_value('blockedBy') as List?) ?? const [])
+                      .contains(other.id),
+                  onSelected: (on) => _set('blockedBy', [
+                    ...((_value('blockedBy') as List?) ?? const []).where(
+                      (x) => x != other.id,
+                    ),
+                    if (on) other.id,
+                  ]),
                 ),
-                onSelected: (on) => _set('blockedBy', [
-                  ...((_value('blockedBy') as List?) ?? const []).where(
-                    (x) => x != other.id,
-                  ),
-                  if (on) other.id,
-                ]),
-              ),
-          ],
-        ),
-        const Section('Custom fields'),
-        for (final MapEntry(key: name, value: v)
-            in ((_value('custom') as Map?) ?? const {}).entries)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text('$name: $v'),
-            trailing: IconButton(
-              tooltip: 'Remove $name',
-              icon: const Icon(Icons.close),
-              onPressed: () =>
-                  _set('custom', {...(_value('custom') as Map)}..remove(name)),
-            ),
+            ],
           ),
-        TextButton(
-          onPressed: () async {
-            final line = await askText(context, 'Field, as name: value');
-            if (line == null || !line.contains(':')) return;
-            final i = line.indexOf(':');
-            _set('custom', {
-              ...?(_value('custom') as Map?),
-              line.substring(0, i).trim(): line.substring(i + 1).trim(),
-            });
-          },
-          child: const Text('Add a field'),
-        ),
+          const Section('Custom fields'),
+          for (final MapEntry(key: name, value: v)
+              in ((_value('custom') as Map?) ?? const {}).entries)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('$name: $v'),
+              trailing: IconButton(
+                tooltip: 'Remove $name',
+                icon: const Icon(Icons.close),
+                onPressed: () => _set(
+                  'custom',
+                  {...(_value('custom') as Map)}..remove(name),
+                ),
+              ),
+            ),
+          TextButton(
+            onPressed: () async {
+              final line = await askText(context, 'Field, as name: value');
+              if (line == null || !line.contains(':')) return;
+              final i = line.indexOf(':');
+              _set('custom', {
+                ...?(_value('custom') as Map?),
+                line.substring(0, i).trim(): line.substring(i + 1).trim(),
+              });
+            },
+            child: const Text('Add a field'),
+          ),
+        ],
       ],
     );
   }

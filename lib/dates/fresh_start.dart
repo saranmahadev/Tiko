@@ -35,8 +35,8 @@ class _FreshStartState extends State<FreshStart> {
       ),
       children: [
         Text(
-          '${slipped.length} tasks moved past their planned day. Nothing is '
-          'wrong. Choose what happens next.',
+          '${slipped.length} task${slipped.length == 1 ? '' : 's'} moved past '
+          'the planned day. Nothing is wrong. Choose what happens next.',
         ),
         TextButton(
           onPressed: () {

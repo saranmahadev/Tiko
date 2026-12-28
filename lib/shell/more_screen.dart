@@ -8,6 +8,7 @@ import '../focus/routines.dart';
 import '../insight/insight_screens.dart';
 import '../own/data_screen.dart';
 import '../own/lock_settings.dart';
+import '../settings/settings_screen.dart';
 import '../ui/common.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -23,31 +24,43 @@ class MoreScreen extends StatelessWidget {
       icon: icon,
       onTap: () => push(context, screen),
     );
+    final full = deps.mode != 'simple';
     return Screen(
       title: 'More',
       children: [
-        link(
-          'focus-timer',
-          'Focus',
-          Icons.timer_outlined,
-          FocusScreen(deps: deps),
-        ),
-        link('habits', 'Habits', Icons.repeat, Habits(deps: deps)),
-        link('routines', 'Routines', Icons.playlist_play, Routines(deps: deps)),
-        link('journal', 'Journal', Icons.book_outlined, Journal(deps: deps)),
-        link('insights', 'Insights', Icons.insights, Insights(deps: deps)),
-        link(
-          'timeline',
-          'Life timeline',
-          Icons.timeline,
-          LifeTimeline(deps: deps),
-        ),
-        link(
-          'year',
-          'Year in review',
-          Icons.calendar_today,
-          YearReview(deps: deps),
-        ),
+        if (full)
+          link(
+            'focus-timer',
+            'Focus',
+            Icons.timer_outlined,
+            FocusScreen(deps: deps),
+          ),
+        if (full) link('habits', 'Habits', Icons.repeat, Habits(deps: deps)),
+        if (full)
+          link(
+            'routines',
+            'Routines',
+            Icons.playlist_play,
+            Routines(deps: deps),
+          ),
+        if (full)
+          link('journal', 'Journal', Icons.book_outlined, Journal(deps: deps)),
+        if (full)
+          link('insights', 'Insights', Icons.insights, Insights(deps: deps)),
+        if (full)
+          link(
+            'timeline',
+            'Life timeline',
+            Icons.timeline,
+            LifeTimeline(deps: deps),
+          ),
+        if (full)
+          link(
+            'year',
+            'Year in review',
+            Icons.calendar_today,
+            YearReview(deps: deps),
+          ),
         const Section('Yours'),
         link(
           'data',
@@ -56,6 +69,12 @@ class MoreScreen extends StatelessWidget {
           DataScreen(deps: deps),
         ),
         link('lock', 'App lock', Icons.lock_outline, LockSettings(deps: deps)),
+        link(
+          'settings',
+          'Settings',
+          Icons.settings_outlined,
+          SettingsScreen(deps: deps),
+        ),
       ],
     );
   });

@@ -1,0 +1,5 @@
+<resources>
+    <string name="add_task">Add task</string>
+    <string name="today">Today</string>
+    <string name="open_tiko">Open Tiko</string>
+</resources>

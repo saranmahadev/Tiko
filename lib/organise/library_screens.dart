@@ -43,6 +43,12 @@ List<Widget> libraryLinks(BuildContext context, Deps deps) {
       TaskList(deps: deps, title: 'Waiting for', load: planner.waiting),
     ),
     link('Templates', Icons.copy_all, Templates(deps: deps)),
+    if (planner.archived().isNotEmpty)
+      link(
+        'Archived projects',
+        Icons.inventory_2_outlined,
+        Archived(deps: deps),
+      ),
     link('Completed', Icons.done_all, Logbook(deps: deps)),
     link('Trash', Icons.delete_outline, Trash(deps: deps)),
   ];
@@ -160,6 +166,34 @@ class Trash extends StatelessWidget {
               undoBar(context, deps, 'Trash emptied');
             },
             child: const Text('Empty now'),
+          ),
+      ],
+    );
+  });
+}
+
+class Archived extends StatelessWidget {
+  const Archived({super.key, required this.deps});
+
+  final Deps deps;
+
+  @override
+  Widget build(BuildContext context) => Watch(deps, (context) {
+    final all = deps.planner.archived();
+    return Screen(
+      title: 'Archived projects',
+      children: [
+        if (all.isEmpty) const Empty('Nothing archived.'),
+        for (final p in all)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(p.name),
+            subtitle: Text(p.area),
+            trailing: TextButton(
+              onPressed: () =>
+                  deps.planner.updateProject(p.id, {'archived': false}),
+              child: const Text('Bring back'),
+            ),
           ),
       ],
     );

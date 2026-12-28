@@ -7,7 +7,7 @@ import '../domain/repeat.dart';
 import '../ui/common.dart';
 import 'bulk_add.dart';
 
-Future<void> showAddSheet(BuildContext context, Deps deps) =>
+Future<void> showAddSheet(BuildContext context, Deps deps, {String? initial}) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -16,7 +16,7 @@ Future<void> showAddSheet(BuildContext context, Deps deps) =>
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: AddSheet(deps: deps),
+        child: AddSheet(deps: deps, initial: initial),
       ),
     );
 
@@ -24,16 +24,17 @@ enum _Slot { when, duration, project, priority }
 
 /// The guided sentence and the quick forms.
 class AddSheet extends StatefulWidget {
-  const AddSheet({super.key, required this.deps});
+  const AddSheet({super.key, required this.deps, this.initial});
 
   final Deps deps;
+  final String? initial;
 
   @override
   State<AddSheet> createState() => _AddSheetState();
 }
 
 class _AddSheetState extends State<AddSheet> {
-  final _title = TextEditingController();
+  late final _title = TextEditingController(text: widget.initial);
   final _amount = TextEditingController();
   bool _form = false;
   var _slot = _Slot.when;

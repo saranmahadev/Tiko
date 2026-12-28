@@ -15,3 +15,11 @@ One table of JSON documents (`kind`, `id`, `data`) in SQLite encrypted with SQLi
 | cryptography | PBKDF2 for the PIN, AES-GCM for backups; pure Dart |
 
 Device features (share, files, notifications, widget) go through `lib/platform/device.dart` to Kotlin, so no package or permission is added for them.
+
+## Outside the database
+Android needs these without the app running, so they are plain text in the app's private storage: the next 60 notifications and the widget's lines. With a PIN set, notifications carry no titles and the widget lists nothing. Automatic Android backup is off.
+
+## Known limits
+- The widget and the scheduled notifications refresh when the app is opened or data changes, not at midnight.
+- Alarms are inexact, so a notification can be a few minutes late.
+- A persistent reminder repeats hourly, four times.

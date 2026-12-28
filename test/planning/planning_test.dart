@@ -54,6 +54,7 @@ void main() {
   });
 
   testWidgets('PLN-4 board, matrix, timeline, table and one thing', (t) async {
+    h.store.setSetting('mode', 'power');
     p.add('Alpha', today(30, {'priority': 1, 'deadline': '2026-12-29'}));
     await h.start(t);
     await tapAndSettle(t, key('tab-Plan'));

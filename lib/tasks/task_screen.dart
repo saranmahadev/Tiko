@@ -27,7 +27,6 @@ class TaskScreen extends StatelessWidget {
     final kids = planner.subtasks(id);
     final (done, total) = planner.progress(id);
     final project = planner.project(t.projectId);
-    final meta = taskMeta(t, planner.day, showDay: true);
     return Screen(
       title: project?.name ?? 'Inbox',
       actions: [
@@ -57,8 +56,6 @@ class TaskScreen extends StatelessWidget {
             t.spent == 0 ? 'Focus' : 'Focus · ${minutes(t.spent)} logged',
           ),
         ),
-        if (meta.isNotEmpty)
-          Text(meta, style: Theme.of(context).textTheme.bodySmall),
         if (t.notes.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),

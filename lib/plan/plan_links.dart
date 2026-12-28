@@ -15,6 +15,7 @@ List<Widget> planLinks(BuildContext context, Deps deps) {
     label: Text(label),
     onPressed: () => push(context, screen),
   );
+  if (deps.mode == 'simple') return const [];
   return [
     Wrap(
       spacing: 8,
@@ -33,8 +34,10 @@ List<Widget> planLinks(BuildContext context, Deps deps) {
       children: [
         chip('board', 'Board', Board(deps: deps)),
         chip('matrix', 'Matrix', Matrix(deps: deps)),
-        chip('timeline', 'Timeline', Timeline(deps: deps)),
-        chip('table', 'Table', TableView(deps: deps)),
+        if (deps.mode == 'power') ...[
+          chip('timeline', 'Timeline', Timeline(deps: deps)),
+          chip('table', 'Table', TableView(deps: deps)),
+        ],
         chip('one', 'One thing', OneThing(deps: deps)),
       ],
     ),

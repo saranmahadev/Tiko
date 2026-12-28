@@ -44,7 +44,10 @@ class TodayScreen extends StatelessWidget {
           Panel(
             key: const Key('fresh-start'),
             onTap: () => push(context, FreshStart(deps: deps)),
-            child: Text('${slipped.length} tasks slipped. Start fresh'),
+            child: Text(
+              '${slipped.length} task${slipped.length == 1 ? '' : 's'} slipped. '
+              'Start fresh',
+            ),
           ),
         if (now.isEmpty && evening.isEmpty)
           const Empty(

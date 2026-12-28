@@ -1,14 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
-import '../data/planner.dart';
 import '../domain/day.dart';
 import '../domain/task.dart';
 import '../tasks/task_screen.dart';
-
-extension DepsPlanner on Deps {
-  Planner get planner => Planner(store);
-}
 
 Future<T?> push<T>(BuildContext context, Widget screen) =>
     Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => screen));
@@ -163,7 +158,13 @@ class Panel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Material(
         color: dark ? s.primary : s.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
+        // In the dark theme the fill matches the page, so outline it.
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: s.surfaceContainerLow == s.surface && !dark
+              ? BorderSide(color: s.outlineVariant)
+              : BorderSide.none,
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,

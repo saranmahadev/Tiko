@@ -175,6 +175,9 @@ class Planner {
   Iterable<Project> projects() =>
       store.all('project').map(Project.new).where((p) => !p.archived);
 
+  List<Project> archived() =>
+      store.all('project').map(Project.new).where((p) => p.archived).toList();
+
   Project? project(String? id) {
     final doc = id == null ? null : store.get('project', id);
     return doc == null ? null : Project(doc);
