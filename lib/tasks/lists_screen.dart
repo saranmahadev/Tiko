@@ -14,8 +14,8 @@ class ListsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Watch(deps, (context) {
     final planner = deps.planner;
-    final projects = [...planner.projects(), ...planner.archived()];
-    int open(String id) => planner.inProject(id).where((t) => !t.closed).length;
+    final lists = planner.lists();
+    int open(String id) => planner.inList(id).where((t) => !t.done).length;
 
     Widget row(
       IconData icon,
@@ -63,14 +63,14 @@ class ListsScreen extends StatelessWidget {
           hero: true,
         ),
         const Heading('My lists'),
-        for (final p in projects)
+        for (final list in lists)
           row(
-            listIcons[p.doc['icon']] ?? Icons.folder_outlined,
-            p.name,
-            open(p.id),
-            () => ListScreen(deps: deps, id: p.id),
+            listIcons[list.icon] ?? Icons.folder_outlined,
+            list.name,
+            open(list.id),
+            () => ListScreen(deps: deps, id: list.id),
           ),
-        if (projects.isEmpty)
+        if (lists.isEmpty)
           Blank('Make your first list', onTap: () => newList(context, deps)),
         const Heading('Other'),
         row(
@@ -104,7 +104,7 @@ Future<void> newList(BuildContext context, Deps deps) async {
     (sheet) => [const _NewList()],
   );
   if (made == null) return;
-  deps.planner.addProject(made.$1, fields: {'icon': made.$2});
+  deps.planner.addList(made.$1, icon: made.$2);
 }
 
 class _NewList extends StatefulWidget {

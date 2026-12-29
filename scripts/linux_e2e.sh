@@ -6,6 +6,8 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=${TIKO_LINUX_DIR:-/tmp/tiko-linux}
 mkdir -p "$work"
+# Files removed from the project must not linger in the copy.
+rm -rf "$work/lib" "$work/test" "$work/integration_test"
 (cd "$root" && tar --exclude=./build --exclude=./.dart_tool --exclude=./android/.gradle --exclude=./.git -cf - .) |
   tar -xf - -C "$work"
 cd "$work"

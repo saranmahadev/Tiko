@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../data/lock.dart';
-import '../domain/cue.dart';
+import '../domain/edit.dart';
 import '../domain/day.dart';
 import '../own/data_screen.dart';
 import '../own/lock_settings.dart';
@@ -45,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
         ? null
         : daysBetween(
             DateTime.fromMillisecondsSinceEpoch(last),
-            deps.planner.day,
+            deps.planner.today,
           );
     return TPage(
       title: 'Settings',

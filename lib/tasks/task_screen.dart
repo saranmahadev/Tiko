@@ -53,15 +53,15 @@ class _TaskScreenState extends State<TaskScreen> {
     if (typed.isEmpty) {
       _title.text = t.title;
     } else if (typed != t.title) {
-      planner.update(id, {'title': typed}, 'Rename');
+      planner.rename(id, typed);
     }
   }
 
   Future<void> _when(Task t) async {
     final picked = await pickWhen(
       context,
-      planner.day,
-      current: t.when,
+      planner.today,
+      current: t.date,
       title: 'When',
     );
     if (picked != null) planner.move(id, picked.value);
@@ -71,27 +71,10 @@ class _TaskScreenState extends State<TaskScreen> {
     final picked = await pickReminder(
       context,
       deps,
-      t.when ?? planner.day,
-      current: t.reminders.firstOrNull?['at'] as int?,
+      t.date ?? planner.today,
+      current: t.remindAt,
     );
-    if (picked == null) return;
-    final at = picked.value;
-    planner.update(id, {
-      // A reminder needs a day to ring on.
-      if (at != null && t.when == null) 'planned': dayKey(planner.day),
-      if (at != null) 'someday': null,
-      'reminders': at == null
-          ? null
-          : [
-              {
-                'from': t.planned == null && t.deadline != null
-                    ? 'deadline'
-                    : 'planned',
-                'days': 0,
-                'at': at,
-              },
-            ],
-    }, 'Remind');
+    if (picked != null) planner.setReminder(id, picked.value);
   }
 
   Future<void> _notes(Task t) async {
@@ -120,7 +103,7 @@ class _TaskScreenState extends State<TaskScreen> {
         ],
       ),
     );
-    if (saved != null) planner.update(id, {'notes': saved}, 'Notes');
+    if (saved != null) planner.setNotes(id, saved);
   }
 
   Future<void> _attach() async {
@@ -136,16 +119,13 @@ class _TaskScreenState extends State<TaskScreen> {
   Future<void> _step() async {
     final title = await askText(context, 'New step');
     if (title == null || title.isEmpty) return;
-    planner.add(title, {
-      'parentId': id,
-      'projectId': planner.task(id)?.projectId,
-    });
+    planner.add(title, parentId: id, listId: planner.task(id)?.listId);
   }
 
   @override
   Widget build(BuildContext context) => Watch(deps, (context) {
     final t = planner.task(id);
-    if (t == null || t.deletedAt != null) {
+    if (t == null || t.deleted) {
       return const TPage(
         title: 'Task',
         children: [Blank('This task was deleted.')],
@@ -153,12 +133,10 @@ class _TaskScreenState extends State<TaskScreen> {
     }
     if (!_focus.hasFocus && _title.text != t.title) _title.text = t.title;
     final text = Theme.of(context).textTheme;
-    final today = planner.day;
-    final kids = planner.subtasks(id);
-    final (done, total) = planner.progress(id);
-    final at = t.reminders.firstOrNull?['at'] as int?;
-    final project = planner.project(t.projectId);
-    final late = !t.closed && (t.deadline?.isBefore(today) ?? false);
+    final today = planner.today;
+    final steps = planner.steps(id);
+    final at = t.remindAt;
+    final late = !t.done && (t.date?.isBefore(today) ?? false);
 
     return TPage(
       title: 'Task',
@@ -211,11 +189,11 @@ class _TaskScreenState extends State<TaskScreen> {
             icon: Icons.calendar_today_outlined,
             value: t.someday
                 ? 'Someday'
-                : t.when == null
+                : t.date == null
                 ? 'No date'
                 : late
-                ? 'Late: ${shortDay(t.deadline!, today)}'
-                : shortDay(t.when!, today),
+                ? 'Late: ${shortDay(t.date!, today)}'
+                : shortDay(t.date!, today),
             onTap: () => _when(t),
           ),
           Line(
@@ -231,35 +209,19 @@ class _TaskScreenState extends State<TaskScreen> {
             onTap: () async {
               final picked = await pickRepeat(
                 context,
-                t.when ?? today,
+                t.date ?? today,
                 current: t.repeat,
               );
-              if (picked == null) return;
-              planner.update(id, {
-                'repeat': picked.value?.toDoc(),
-                if (picked.value != null && t.when == null)
-                  'planned': dayKey(today),
-                if (picked.value != null) 'someday': null,
-              }, 'Repeat');
+              if (picked != null) planner.setRepeat(id, picked.value);
             },
           ),
           Line(
             'List',
             icon: Icons.folder_outlined,
-            value: project?.name ?? 'Inbox',
+            value: planner.list(t.listId)?.name ?? 'Inbox',
             onTap: () async {
-              final picked = await pickList(
-                context,
-                deps,
-                current: t.projectId,
-              );
-              if (picked == null) return;
-              deps.store.change('File', () {
-                planner.update(id, {'projectId': picked.value}, 'File');
-                for (final k in kids) {
-                  planner.update(k.id, {'projectId': picked.value}, 'File');
-                }
-              });
+              final picked = await pickList(context, deps, current: t.listId);
+              if (picked != null) planner.file(id, picked.value);
             },
           ),
           Line(
@@ -268,11 +230,7 @@ class _TaskScreenState extends State<TaskScreen> {
             value: priorityNames[t.priority],
             onTap: () async {
               final picked = await pickPriority(context, current: t.priority);
-              if (picked != null) {
-                planner.update(id, {
-                  'priority': picked.value == 0 ? null : picked.value,
-                }, 'Priority');
-              }
+              if (picked != null) planner.setPriority(id, picked.value);
             },
           ),
         ]),
@@ -286,12 +244,16 @@ class _TaskScreenState extends State<TaskScreen> {
                 child: Row(
                   children: [
                     Expanded(child: Text('Steps', style: text.titleMedium)),
-                    if (total > 0)
-                      Text('$done of $total', style: text.bodySmall),
+                    if (steps.isNotEmpty)
+                      Text(
+                        '${steps.where((s) => s.done).length} of '
+                        '${steps.length}',
+                        style: text.bodySmall,
+                      ),
                   ],
                 ),
               ),
-              for (final k in kids)
+              for (final k in steps)
                 Row(
                   children: [
                     Tick(
@@ -300,7 +262,8 @@ class _TaskScreenState extends State<TaskScreen> {
                       square: true,
                       size: 24,
                       label: 'Done ${k.title}',
-                      onChanged: (v) => planner.complete(k.id, done: v),
+                      onChanged: (v) =>
+                          v ? planner.complete(k.id) : planner.reopen(k.id),
                     ),
                     Expanded(
                       child: Text(
@@ -335,7 +298,7 @@ class _TaskScreenState extends State<TaskScreen> {
               children: [
                 NotesView(
                   t.notes,
-                  onChanged: (v) => planner.update(id, {'notes': v}),
+                  onChanged: (v) => planner.setNotes(id, v),
                   onLink: deps.device.openLink,
                 ),
                 TextButton.icon(
@@ -349,7 +312,7 @@ class _TaskScreenState extends State<TaskScreen> {
         Group([
           if (t.notes.isEmpty)
             Line('Add notes', icon: Icons.notes, onTap: () => _notes(t)),
-          for (final (fid, name, size) in planner.attachments(id))
+          for (final (id: fid, :name, :size) in planner.attachments(id))
             Line(
               name,
               icon: Icons.attach_file,
@@ -367,14 +330,14 @@ class _TaskScreenState extends State<TaskScreen> {
                 tooltip: 'Remove $name',
                 icon: const Icon(Icons.close),
                 onPressed: () {
-                  deps.store.remove('file', fid);
+                  planner.removeAttachment(fid);
                   undoBar(context, deps, 'File removed');
                 },
               ),
             ),
           Line('Attach a file', icon: Icons.upload_file, onTap: _attach),
         ]),
-        if (t.repeat != null && !t.closed)
+        if (t.repeat != null && !t.done)
           Text(
             'Marking it done moves it to the next date.',
             textAlign: TextAlign.center,

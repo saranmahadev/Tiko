@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:tiko/platform/device.dart';
 
 class FakeDevice implements Device {
-  final shared = <String>[];
   final saved = <String, Uint8List>{};
   Uint8List? picked;
   List<Notice> scheduled = [];
@@ -31,14 +30,9 @@ class FakeDevice implements Device {
   @override
   Future<void> feedback(String? sound, String? touch) async =>
       cues.add((sound, touch));
-  bool ambientOn = false;
-  @override
-  Future<void> ambient(bool on) async => ambientOn = on;
   final opened = <String>[];
   @override
   Future<void> openLink(String url) async => opened.add(url);
-  @override
-  Future<void> shareText(String text) async => shared.add(text);
   @override
   Future<void> setSecure(bool on) async => secure = on;
   @override

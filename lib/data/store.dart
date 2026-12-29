@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../domain/edit.dart';
 import 'db.dart';
 
 typedef Doc = Map<String, dynamic>;
@@ -24,11 +25,11 @@ class Store extends ChangeNotifier {
   final DateTime Function() clock;
   final String Function() newId;
   final _docs = <String, Map<String, Doc>>{};
-  final _undo = <(String, List<(String, String, Doc?)>)>[];
+  final _undo = <List<(String, String, Doc?)>>[];
   List<(String, String, Doc?)>? _open;
 
-  /// Told the label of each step, for sounds and haptics.
-  void Function(String label)? onStep;
+  /// Told what each step did, for sounds and haptics.
+  void Function(Edit edit)? onStep;
 
   static final _random = Random.secure();
   static String _randomId() =>
@@ -38,11 +39,8 @@ class Store extends ChangeNotifier {
   Doc? get(String kind, String id) => _docs[kind]?[id];
   Iterable<String> get kinds => _docs.keys;
 
-  /// What the last undoable step did, or null if there is nothing to undo.
-  String? get undoLabel => _undo.isEmpty ? null : _undo.last.$1;
-
   /// Identifies the last step, so a message undoes only its own.
-  Object? get undoToken => _unchanged || _undo.isEmpty ? null : _undo.last.$2;
+  Object? get undoToken => _unchanged || _undo.isEmpty ? null : _undo.last;
 
   /// Whether the last step turned out to change nothing.
   bool _unchanged = false;
@@ -51,7 +49,7 @@ class Store extends ChangeNotifier {
   void touch() => notifyListeners();
 
   /// Groups every write in [body] into one undo step and one notification.
-  T change<T>(String label, T Function() body) {
+  T change<T>(Edit edit, T Function() body) {
     if (_open != null) return body();
     final before = _open = [];
     late T result;
@@ -65,22 +63,22 @@ class Store extends ChangeNotifier {
     }
     _unchanged = before.isEmpty;
     if (before.isNotEmpty) {
-      _undo.add((label, before));
+      _undo.add(before);
       if (_undo.length > 50) _undo.removeAt(0);
       notifyListeners();
-      onStep?.call(label);
+      onStep?.call(edit);
     }
     return result;
   }
 
-  void put(String kind, Doc doc) => change('Change', () {
+  void put(String kind, Doc doc) => change(Edit.change, () {
     final id = doc['id'] as String;
     _open!.add((kind, id, get(kind, id)));
     (_docs[kind] ??= {})[id] = doc;
     db.put(kind, id, jsonEncode(doc));
   });
 
-  void remove(String kind, String id) => change('Delete', () {
+  void remove(String kind, String id) => change(Edit.change, () {
     final old = get(kind, id);
     if (old == null) return;
     _open!.add((kind, id, old));
@@ -100,15 +98,15 @@ class Store extends ChangeNotifier {
     }
   }
 
-  /// Takes back the last step; returns its label.
-  String? undo() {
-    if (_undo.isEmpty) return null;
-    final (label, before) = _undo.removeLast();
+  /// Takes back the last step; false if there is none.
+  bool undo() {
+    if (_undo.isEmpty) return false;
+    final before = _undo.removeLast();
     _unchanged = false;
     db.batch(() => _restore(before));
     notifyListeners();
-    onStep?.call('Undo');
-    return label;
+    onStep?.call(Edit.undone);
+    return true;
   }
 
   String? setting(String key) => get('setting', key)?['value'] as String?;
@@ -126,18 +124,21 @@ class Store extends ChangeNotifier {
     Map<String, List<Doc>> next, {
     Map<String, Uint8List> blobs = const {},
   }) {
+    final docs = <String, Map<String, Doc>>{};
     db.batch(() {
       db.clear();
       blobs.forEach(db.putBlob);
-      _docs.clear();
-      for (final MapEntry(key: kind, value: docs) in next.entries) {
-        for (final doc in docs) {
+      for (final MapEntry(key: kind, value: list) in next.entries) {
+        for (final doc in list) {
           final id = doc['id'] as String;
-          (_docs[kind] ??= {})[id] = doc;
+          (docs[kind] ??= {})[id] = doc;
           db.put(kind, id, jsonEncode(doc));
         }
       }
     });
+    _docs
+      ..clear()
+      ..addAll(docs);
     _undo.clear();
     notifyListeners();
   }

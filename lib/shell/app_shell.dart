@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/deps.dart';
 import '../capture/add_sheet.dart';
 import '../design/theme.dart';
-import '../domain/cue.dart';
+import '../domain/edit.dart';
 import '../organise/search_screen.dart';
 import '../plan/plan_screen.dart';
 import '../tasks/lists_screen.dart';
@@ -65,7 +65,7 @@ class _AppShellState extends State<AppShell> {
     context,
     widget.deps,
     initial: text,
-    day: _tab == 0 && text == null ? widget.deps.planner.day : null,
+    day: _tab == 0 && text == null ? widget.deps.planner.today : null,
   );
 
   @override

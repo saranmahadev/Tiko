@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
+import '../domain/edit.dart';
 import '../design/theme.dart';
 import '../domain/day.dart';
 import '../ui/common.dart';
@@ -25,7 +26,7 @@ class _CatchUpState extends State<CatchUp> {
   Widget build(BuildContext context) => Watch(deps, (context) {
     final planner = deps.planner;
     final left = planner.overdue();
-    final today = planner.day;
+    final today = planner.today;
     if (left.isEmpty) {
       return TPage(
         title: 'All caught up',
@@ -47,7 +48,7 @@ class _CatchUpState extends State<CatchUp> {
       footer: OutlinedButton(
         key: const Key('all-today'),
         onPressed: () {
-          deps.store.change('Plan', () {
+          deps.store.change(Edit.move, () {
             for (final t in left) {
               planner.move(t.id, today);
             }
@@ -75,7 +76,7 @@ class _CatchUpState extends State<CatchUp> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Was for ${shortDay(t.when!, today)}',
+                'Was for ${shortDay(t.date!, today)}',
                 style: text.bodyMedium!.copyWith(color: tone.heroMuted),
               ),
             ],

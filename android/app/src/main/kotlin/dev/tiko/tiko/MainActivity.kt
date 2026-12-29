@@ -50,16 +50,6 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    override fun onStart() {
-        super.onStart()
-        sounds.resume()
-    }
-
-    override fun onStop() {
-        sounds.pause()
-        super.onStop()
-    }
-
     override fun onDestroy() {
         sounds.release()
         super.onDestroy()
@@ -97,20 +87,9 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tiko/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "shareText" -> {
-                        val send = Intent(Intent.ACTION_SEND)
-                            .setType("text/plain")
-                            .putExtra(Intent.EXTRA_TEXT, call.argument<String>("text"))
-                        startActivity(Intent.createChooser(send, null))
-                        result.success(null)
-                    }
                     "feedback" -> {
                         call.argument<String>("sound")?.let { sounds.play(it) }
                         call.argument<String>("touch")?.let { touch(it) }
-                        result.success(null)
-                    }
-                    "ambient" -> {
-                        sounds.ambient(call.argument<Boolean>("on") == true)
                         result.success(null)
                     }
                     "openLink" -> {

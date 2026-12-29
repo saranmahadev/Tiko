@@ -29,7 +29,7 @@ Future<void> main() async {
       ),
     );
     deps.planner
-      ..emptyOldTrash()
+      ..emptyTrash()
       ..dropOrphans();
     runApp(TikoApp(deps: deps));
   } catch (_) {

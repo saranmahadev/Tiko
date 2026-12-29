@@ -4,12 +4,13 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:tiko/app/deps.dart';
 import 'package:tiko/app/tiko_app.dart';
 import 'package:tiko/data/db.dart';
+import 'package:tiko/data/planner.dart';
 import 'package:tiko/data/store.dart';
 import 'package:tiko/data/vault.dart';
 
 import 'fake_device.dart';
 
-/// Monday, 28 December 2026, as on the design boards.
+/// Monday, 28 December 2026.
 final testNow = DateTime(2026, 12, 28, 9, 30);
 
 class Harness {
@@ -25,6 +26,10 @@ class Harness {
   late final SqliteDb db;
   late final Store store;
   late Deps deps;
+
+  Planner get planner => deps.planner;
+
+  DateTime get today => planner.today;
 
   void useSnapshots(Snapshots s) =>
       deps = Deps(store: store, device: device, pinRounds: 10, snapshots: s);
@@ -61,4 +66,33 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
   await tester.pump();
   await tester.tap(finder.first);
   await tester.pumpAndSettle();
+}
+
+Finder key(String k) => find.byKey(Key(k));
+Finder text(String t) => find.text(t);
+Finder has(String t) => find.textContaining(t);
+Finder tip(String t) => find.byTooltip(t);
+
+/// The phone's back button.
+Future<void> back(WidgetTester t) async {
+  await t.binding.handlePopRoute();
+  await t.pumpAndSettle();
+}
+
+/// The app put away and brought back, with [meanwhile] in between.
+Future<void> awayAndBack(WidgetTester t, void Function() meanwhile) async {
+  void to(List<AppLifecycleState> states) =>
+      states.forEach(t.binding.handleAppLifecycleStateChanged);
+  to([
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ]);
+  meanwhile();
+  to([
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]);
+  await t.pumpAndSettle();
 }

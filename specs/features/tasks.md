@@ -1,12 +1,11 @@
-# Tasks and capture
+# Tasks
 
-Purpose: add and finish tasks without syntax (C1-C4, C8, T1-T5, T11, O1). Boards: `Add`, `QuickForm`, `AdvancedForm`, `BrainDump`, `Inbox`, `Task`, `Lists`, `Project`.
-
-- [-] TSK-1 Guided entry: title, then tap when, duration, project and priority; only the title is required (removed in 2.0)
-- [-] TSK-2 Quick forms for task, bill, errand, call and habit ask only what each needs (removed in 2.0)
-- [-] TSK-3 All fields: notes, tags, priority, estimate, energy, place, status (removed in 2.0)
-- [-] TSK-4 Bulk add: one line per task, indented lines become subtasks (removed in 2.0)
-- [-] TSK-5 A task with no planned date or project waits in the Inbox and is triaged in one tap (removed in 2.0)
-- [x] TSK-6 Completing a parent completes its subtasks and progress rolls up
-- [-] TSK-7 Areas and projects group tasks, with no limits (removed in 2.0)
-- [-] TSK-8 Today lists what is planned or due, split into day and evening (removed in 2.0)
+- [x] TSK-1 One screen views and edits: title, when, reminder, repeat, list, priority, steps, notes and files
+- [x] TSK-2 Finishing a task finishes its steps
+- [x] TSK-3 A repeating task moves to its next date and leaves a finished copy, and the message names the date
+- [x] TSK-4 Repeats land on the right days, and the 31st survives short months
+- [x] TSK-5 Deleted tasks can be recovered for 30 days, then go with their files
+- [x] TSK-6 Finished tasks are listed by day and can be reopened
+- [x] TSK-7 Notes render headings and checklists, and only web and mail links are followed
+- [x] TSK-8 Attachments up to 10 MB are kept with the task
+- [x] TSK-9 One tap destroys nothing

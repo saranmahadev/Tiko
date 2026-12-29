@@ -19,13 +19,8 @@ class DeviceError implements Exception {
 
 /// What Tiko asks of the phone. Faked in tests.
 abstract class Device {
-  Future<void> shareText(String text);
-
   /// Opens a web or mail link in another app.
   Future<void> openLink(String url);
-
-  /// A quiet looping background sound for focus.
-  Future<void> ambient(bool on);
 
   /// A short sound and a touch pattern; either may be left out.
   Future<void> feedback(String? sound, String? touch);
@@ -66,11 +61,6 @@ class AndroidDevice implements Device {
   @override
   Future<void> feedback(String? sound, String? touch) =>
       _channel.invokeMethod('feedback', {'sound': sound, 'touch': touch});
-  @override
-  Future<void> ambient(bool on) => _channel.invokeMethod('ambient', {'on': on});
-  @override
-  Future<void> shareText(String text) =>
-      _channel.invokeMethod('shareText', {'text': text});
   @override
   Future<void> setSecure(bool on) =>
       _channel.invokeMethod('setSecure', {'on': on});

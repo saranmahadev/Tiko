@@ -25,7 +25,7 @@ Future<void> tap(WidgetTester t, Finder finder) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('STB-19 the real app on a device', (t) async {
+  testWidgets('REL-5 the real app on a device', (t) async {
     // The Android side answers every call that needs no person.
     final device = AndroidDevice();
     debugPrint('E2E: start');
@@ -37,15 +37,13 @@ void main() {
     debugPrint('E2E: channel');
     for (final sound in [
       'add', 'complete', 'all_done', 'delete', 'undo', //
-      'drop', 'snooze', 'start', 'finish', 'error',
+      'drop', 'snooze', 'error',
     ]) {
       await device.feedback(sound, 'light');
     }
     for (final touch in ['tick', 'confirm', 'heavy', 'longPress', 'reject']) {
       await device.feedback(null, touch);
     }
-    await device.ambient(true);
-    await device.ambient(false);
     debugPrint('E2E: sounds');
 
     // The app itself, with its encrypted database.

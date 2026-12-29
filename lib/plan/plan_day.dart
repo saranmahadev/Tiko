@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
+import '../domain/edit.dart';
 import '../design/theme.dart';
 import '../domain/day.dart';
 import '../domain/task.dart';
@@ -22,10 +23,7 @@ class _PlanDayState extends State<PlanDay> {
   late final _undated = widget.deps.planner
       .tasks()
       .where(
-        (t) =>
-            t.parentId == null &&
-            widget.deps.planner.available(t) &&
-            t.when == null,
+        (t) => t.parentId == null && !t.done && !t.someday && t.date == null,
       )
       .toList();
   final _picked = <String>{};
@@ -34,9 +32,9 @@ class _PlanDayState extends State<PlanDay> {
     final deps = widget.deps;
     final planner = deps.planner;
     if (_picked.isNotEmpty) {
-      deps.store.change('Plan', () {
+      deps.store.change(Edit.move, () {
         for (final id in _picked) {
-          planner.move(id, planner.day);
+          planner.move(id, planner.today);
         }
       });
     }
@@ -49,8 +47,8 @@ class _PlanDayState extends State<PlanDay> {
   @override
   Widget build(BuildContext context) {
     final planner = widget.deps.planner;
-    final today = planner.day;
-    final count = planner.today().length + _picked.length;
+    final today = planner.today;
+    final count = planner.dueToday().length + _picked.length;
     final text = Theme.of(context).textTheme;
     final tone = Tone.of(context);
 
@@ -78,9 +76,9 @@ class _PlanDayState extends State<PlanDay> {
                 children: [
                   Text(t.title, style: text.titleMedium),
                   Text(
-                    t.when == null
+                    t.date == null
                         ? 'No date'
-                        : 'Was ${shortDay(t.when!, today)}',
+                        : 'Was ${shortDay(t.date!, today)}',
                     style: text.bodySmall,
                   ),
                 ],

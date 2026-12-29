@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/cue.dart';
+import '../domain/edit.dart';
 import '../app/deps.dart';
 import '../data/backup.dart';
 import '../data/transfer.dart';
@@ -155,7 +155,7 @@ class BackupScreen extends StatelessWidget {
               Text(
                 last == null
                     ? 'No backup yet'
-                    : 'Last backup: ${shortDay(dayOf(DateTime.fromMillisecondsSinceEpoch(last)), deps.planner.day)}',
+                    : 'Last backup: ${shortDay(dayOf(DateTime.fromMillisecondsSinceEpoch(last)), deps.planner.today)}',
                 style: text.titleLarge!.copyWith(color: tone.onHero),
               ),
               const SizedBox(height: 6),
@@ -280,8 +280,12 @@ class SnapshotList extends StatelessWidget {
                     )) {
                       return;
                     }
-                    await snapshots.restore(name);
-                    if (context.mounted) say(context, 'Restored');
+                    try {
+                      await snapshots.restore(name);
+                      if (context.mounted) say(context, 'Restored');
+                    } on BackupError catch (e) {
+                      if (context.mounted) say(context, e.message);
+                    }
                   },
                 ),
               ),

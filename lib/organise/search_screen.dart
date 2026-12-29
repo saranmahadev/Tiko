@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
+import '../domain/search.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
 
@@ -15,15 +16,8 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  static const _filters = {
-    'Open': 'is:open',
-    'Done': 'is:done',
-    'High priority': 'p=1',
-    'Has a date': '!planned:none',
-  };
-
   final _words = TextEditingController();
-  final _on = <String>{};
+  final _on = <SearchFilter>{};
 
   @override
   void dispose() {
@@ -31,24 +25,22 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  void _toggle(String name) => setState(() {
-    if (!_on.remove(name)) {
-      _on.add(name);
-      if (name == 'Open') _on.remove('Done');
-      if (name == 'Done') _on.remove('Open');
-    }
+  void _toggle(SearchFilter filter) => setState(() {
+    if (_on.remove(filter)) return;
+    _on.add(filter);
+    // Open and done cannot both be true.
+    if (filter == SearchFilter.open) _on.remove(SearchFilter.done);
+    if (filter == SearchFilter.done) _on.remove(SearchFilter.open);
   });
 
   @override
   Widget build(BuildContext context) => Watch(widget.deps, (context) {
-    final query = [
-      _words.text.trim(),
-      for (final name in _on) _filters[name]!,
-    ].where((t) => t.isNotEmpty).join(' ');
-    final found = query.isEmpty
+    final words = _words.text.trim();
+    final idle = words.isEmpty && _on.isEmpty;
+    final found = idle
         ? const []
-        : (widget.deps.planner.search(query)
-            ..sort((a, b) => (a.closed ? 1 : 0) - (b.closed ? 1 : 0)));
+        : (widget.deps.planner.search(words, _on)
+            ..sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0)));
     return TPage(
       title: 'Search',
       children: [
@@ -66,12 +58,16 @@ class _SearchScreenState extends State<SearchScreen> {
           spacing: 8,
           runSpacing: 4,
           children: [
-            for (final name in _filters.keys)
-              Pill(name, on: _on.contains(name), onTap: () => _toggle(name)),
+            for (final filter in SearchFilter.values)
+              Pill(
+                filter.label,
+                on: _on.contains(filter),
+                onTap: () => _toggle(filter),
+              ),
           ],
         ),
         const SizedBox(height: 8),
-        if (query.isEmpty)
+        if (idle)
           const Blank('Type a word, or tap a filter.')
         else ...[
           Heading('${found.length} found'),

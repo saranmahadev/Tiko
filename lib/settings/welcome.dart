@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../data/planner.dart';
+import '../domain/edit.dart';
 import '../design/logo.dart';
 import '../design/theme.dart';
-import '../domain/day.dart';
 import '../ui/kit.dart';
 
 /// Everything the app does, as shown on the way in.
@@ -294,11 +294,8 @@ class _Row extends StatelessWidget {
   }
 }
 
-void _addSamples(Planner p) => p.store.change('Sample tasks', () {
-  p.add('Tick me off to try it', {'sample': true, 'planned': dayKey(p.day)});
-  p.add('Swipe me left to move me to tomorrow', {
-    'sample': true,
-    'planned': dayKey(p.day),
-  });
-  p.add('Give me a day', {'sample': true});
+void _addSamples(Planner p) => p.store.change(Edit.addTask, () {
+  p.add('Tick me off to try it', date: p.today, sample: true);
+  p.add('Swipe me left to move me to tomorrow', date: p.today, sample: true);
+  p.add('Give me a day', sample: true);
 });

@@ -31,30 +31,48 @@ Map<String, List<Doc>> everything(Store store) => {
     ],
 };
 
+/// Encrypts [bytes] for [open] to read back with the same [key].
+Future<Uint8List> seal(List<int> bytes, SecretKey key) async =>
+    (await _cipher.encrypt(bytes, secretKey: key)).concatenation();
+
+/// Throws [SecretBoxAuthenticationError] on a wrong key or altered bytes.
+Future<List<int>> open(List<int> sealed, SecretKey key) => _cipher.decrypt(
+  SecretBox.fromConcatenation(
+    sealed,
+    nonceLength: _cipher.nonceLength,
+    macLength: _cipher.macAlgorithm.macLength,
+  ),
+  secretKey: key,
+);
+
+/// Everything in one encrypted file. Snapshots leave [blobs] out, since
+/// they keep attachments beside the file.
 Future<Uint8List> makeBackup(
   Store store,
   String passphrase, {
   required int rounds,
+  bool blobs = true,
 }) async {
   final salt = randomSalt();
-  final box = await _cipher.encrypt(
+  final sealed = await seal(
     utf8.encode(
       jsonEncode({
         ...everything(store),
-        'blob': [
-          for (final id in store.db.blobIds())
-            {'id': id, 'data': base64Encode(store.db.blob(id)!)},
-        ],
+        if (blobs)
+          'blob': [
+            for (final id in store.db.blobIds())
+              {'id': id, 'data': base64Encode(store.db.blob(id)!)},
+          ],
       }),
     ),
-    secretKey: await deriveKey(passphrase, salt, rounds),
+    await deriveKey(passphrase, salt, rounds),
   );
   return utf8.encode(
     jsonEncode({
       'tiko': 1,
       'rounds': rounds,
       'salt': base64Encode(salt),
-      'data': base64Encode(box.concatenation()),
+      'data': base64Encode(sealed),
     }),
   );
 }
@@ -75,18 +93,9 @@ Future<Backup> readBackup(List<int> file, String passphrase) async {
     if (rounds < 1 || rounds > 2000000) {
       throw const BackupError('Not a Tiko backup.');
     }
-    final box = SecretBox.fromConcatenation(
+    final clear = await open(
       base64Decode(head['data'] as String),
-      nonceLength: _cipher.nonceLength,
-      macLength: _cipher.macAlgorithm.macLength,
-    );
-    final clear = await _cipher.decrypt(
-      box,
-      secretKey: await deriveKey(
-        passphrase,
-        base64Decode(head['salt'] as String),
-        rounds,
-      ),
+      await deriveKey(passphrase, base64Decode(head['salt'] as String), rounds),
     );
     final data = jsonDecode(utf8.decode(clear)) as Map<String, dynamic>;
     next = {
@@ -121,10 +130,3 @@ void applyBackup(Store store, Backup backup) {
     'setting': [...?next['setting'], ...keep],
   }, blobs: blobs);
 }
-
-/// Replaces all records with the backup's. Changes nothing if it fails.
-Future<void> restoreBackup(
-  Store store,
-  List<int> file,
-  String passphrase,
-) async => applyBackup(store, await readBackup(file, passphrase));

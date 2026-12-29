@@ -135,12 +135,12 @@ Future<Picked<String?>?> pickList(
       on: current == null,
       onTap: () => Navigator.pop(sheet, (value: null)),
     ),
-    for (final p in deps.planner.projects())
+    for (final list in deps.planner.lists())
       Option(
-        p.name,
-        icon: listIcons[p.doc['icon']] ?? Icons.folder_outlined,
-        on: current == p.id,
-        onTap: () => Navigator.pop(sheet, (value: p.id)),
+        list.name,
+        icon: listIcons[list.icon] ?? Icons.folder_outlined,
+        on: current == list.id,
+        onTap: () => Navigator.pop(sheet, (value: list.id)),
       ),
   ],
 );
@@ -166,8 +166,7 @@ Future<Picked<Repeat?>?> pickRepeat(
   DateTime day, {
   Repeat? current,
 }) {
-  final simple =
-      current != null && current.every == 1 && current.weekdays.isEmpty;
+  final simple = current?.every == 1;
   return openSheet<Picked<Repeat?>>(
     context,
     'Repeat',
@@ -179,21 +178,21 @@ Future<Picked<Repeat?>?> pickRepeat(
         onTap: () => Navigator.pop(sheet, (value: null)),
       ),
       for (final (label, icon, unit) in const [
-        ('Every day', Icons.wb_sunny_outlined, 'day'),
-        ('Every week', Icons.repeat, 'week'),
-        ('Every month', Icons.calendar_today_outlined, 'month'),
-        ('Every year', Icons.flag_outlined, 'year'),
+        ('Every day', Icons.wb_sunny_outlined, RepeatUnit.day),
+        ('Every week', Icons.repeat, RepeatUnit.week),
+        ('Every month', Icons.calendar_today_outlined, RepeatUnit.month),
+        ('Every year', Icons.flag_outlined, RepeatUnit.year),
       ])
         Option(
           label,
           icon: icon,
           sub: switch (unit) {
-            'week' => weekdayNames[day.weekday - 1],
-            'month' => 'Day ${day.day}',
-            'year' => '${day.day} ${monthNames[day.month - 1]}',
-            _ => null,
+            RepeatUnit.week => weekdayNames[day.weekday - 1],
+            RepeatUnit.month => 'Day ${day.day}',
+            RepeatUnit.year => '${day.day} ${monthNames[day.month - 1]}',
+            RepeatUnit.day => null,
           },
-          on: simple && current.unit == unit,
+          on: simple && current!.unit == unit,
           onTap: () => Navigator.pop(sheet, (
             value: Repeat(unit: unit, anchorDay: day.day),
           )),
@@ -228,7 +227,7 @@ class _CustomRepeat extends StatefulWidget {
 
 class _CustomRepeatState extends State<_CustomRepeat> {
   int _every = 2;
-  String _unit = 'day';
+  RepeatUnit _unit = RepeatUnit.day;
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -262,9 +261,9 @@ class _CustomRepeatState extends State<_CustomRepeat> {
           spacing: 8,
           children: [
             for (final (unit, label) in const [
-              ('day', 'days'),
-              ('week', 'weeks'),
-              ('month', 'months'),
+              (RepeatUnit.day, 'days'),
+              (RepeatUnit.week, 'weeks'),
+              (RepeatUnit.month, 'months'),
             ])
               Pill(
                 label,

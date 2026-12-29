@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/cue.dart';
+import '../domain/edit.dart';
+import '../domain/reminders.dart';
 import 'deps.dart';
-import 'sync.dart';
 
 /// Plays cues, as far as settings and quiet hours allow.
 class Cues {
@@ -25,21 +25,17 @@ class Cues {
     final hours = quietHours(deps.store.setting('quiet'));
     if (hours == null) return false;
     final now = deps.store.clock();
-    final minute = now.hour * 60 + now.minute;
-    return hours.from <= hours.to
-        ? minute >= hours.from && minute < hours.to
-        : minute >= hours.from || minute < hours.to;
+    return isQuiet(hours, now.hour * 60 + now.minute);
   }
 
   /// Called after each undoable step.
-  void step(String label) {
-    var cue = cueFor(label);
+  void step(Edit edit) {
+    var cue = edit.cue;
     if (cue == null) return;
-    if (label == 'Complete task') {
+    if (edit == Edit.complete) {
       final planner = deps.planner;
-      final left = planner.today();
-      if (left.every((t) => t.event) &&
-          planner.doneOn(planner.day).isNotEmpty) {
+      if (planner.dueToday().isEmpty &&
+          planner.doneOn(planner.today).isNotEmpty) {
         cue = Cue.allDone;
       }
     }

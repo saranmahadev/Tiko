@@ -1,12 +1,6 @@
 import '../domain/reminders.dart';
 import 'deps.dart';
 
-Quiet? quietHours(String? setting) {
-  final parts = setting?.split('-');
-  if (parts == null || parts.length != 2) return null;
-  return (from: int.parse(parts[0]), to: int.parse(parts[1]));
-}
-
 /// Keeps notifications and the widget in step with the data.
 class PhoneSync {
   PhoneSync(this.deps);
@@ -31,7 +25,7 @@ class PhoneSync {
     ];
     final lines = locked
         ? <String>[]
-        : [for (final t in planner.today().take(5)) t.title];
+        : [for (final t in planner.dueToday().take(5)) t.title];
     final state = [
       for (final n in next) '${n.id}${n.at}${n.title}${n.body}',
       ...lines,

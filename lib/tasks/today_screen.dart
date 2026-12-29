@@ -17,10 +17,7 @@ class TodayScreen extends StatelessWidget {
   /// One gentle offer at a time: a daily summary, then a backup.
   List<Widget> _offers(BuildContext context) {
     final store = deps.store;
-    final count = deps.planner
-        .tasks()
-        .where((t) => t.doc['sample'] != true)
-        .length;
+    final count = deps.planner.tasks().where((t) => !t.sample).length;
     final now = store.clock().millisecondsSinceEpoch;
     const month = 30 * 24 * 60 * 60 * 1000;
     bool old(String key) =>
@@ -77,8 +74,8 @@ class TodayScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Watch(deps, (context) {
     final planner = deps.planner;
-    final day = planner.day;
-    final todo = planner.today();
+    final day = planner.today;
+    final todo = planner.dueToday();
     final done = planner.doneOn(day).where((t) => t.parentId == null).toList();
     final overdue = planner.overdue();
     final total = todo.length + done.length;

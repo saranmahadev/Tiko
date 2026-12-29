@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/cue.dart';
+import '../domain/edit.dart';
 import '../app/deps.dart';
 import '../data/lock.dart';
 import '../design/theme.dart';

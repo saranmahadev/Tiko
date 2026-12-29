@@ -31,10 +31,6 @@ String toggleCheck(String text, int n) {
       .join('\n');
 }
 
-/// Unticks every item, for templates.
-String clearChecks(String text) =>
-    text.replaceAll(RegExp(r'\[[xX]\] '), '[ ] ');
-
 /// A small part of Markdown: headings, lists, checklists, code and emphasis.
 class NotesView extends StatefulWidget {
   const NotesView(this.text, {super.key, this.onChanged, this.onLink});

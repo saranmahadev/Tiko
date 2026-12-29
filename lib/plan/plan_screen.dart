@@ -22,8 +22,8 @@ class _PlanScreenState extends State<PlanScreen> {
   bool _month = false;
   DateTime? _picked;
   late DateTime _shown = DateTime(
-    deps.planner.day.year,
-    deps.planner.day.month,
+    deps.planner.today.year,
+    deps.planner.today.month,
   );
 
   Deps get deps => widget.deps;
@@ -31,7 +31,7 @@ class _PlanScreenState extends State<PlanScreen> {
   @override
   Widget build(BuildContext context) => Watch(deps, (context) {
     final planner = deps.planner;
-    final today = planner.day;
+    final today = planner.today;
     final picked = _picked ?? today;
     return TPage(
       title: _month ? monthNames[_shown.month - 1] : 'Plan',
@@ -57,7 +57,7 @@ class _PlanScreenState extends State<PlanScreen> {
 
   List<Widget> _weekView(DateTime picked) {
     final planner = deps.planner;
-    final today = planner.day;
+    final today = planner.today;
     final days = [for (var i = 0; i < 7; i++) addDays(today, i)];
     // A tapped day moves to the top of the list.
     final from = days.indexOf(picked).clamp(0, 6);
@@ -86,7 +86,7 @@ class _PlanScreenState extends State<PlanScreen> {
   List<Widget> _section(DateTime d) {
     final planner = deps.planner;
     final tasks = planner.on(d);
-    final name = switch (daysBetween(planner.day, d)) {
+    final name = switch (daysBetween(planner.today, d)) {
       0 => 'Today',
       1 => 'Tomorrow',
       _ => '${weekdayNames[d.weekday - 1]} ${d.day}',
@@ -115,8 +115,8 @@ class _PlanScreenState extends State<PlanScreen> {
     final rows = ((lead + length) / 7).ceil();
     final counts = <DateTime, int>{};
     for (final t in planner.tasks()) {
-      final w = t.when;
-      if (w != null && t.parentId == null && planner.available(t)) {
+      final w = t.date;
+      if (w != null && t.parentId == null && !t.done) {
         counts[w] = (counts[w] ?? 0) + 1;
       }
     }
@@ -169,7 +169,7 @@ class _PlanScreenState extends State<PlanScreen> {
                           d,
                           key: Key('month-${dayKey(d)}'),
                           on: d == picked,
-                          today: d == planner.day,
+                          today: d == planner.today,
                           count: counts[d] ?? 0,
                           onTap: () => setState(() => _picked = d),
                         );

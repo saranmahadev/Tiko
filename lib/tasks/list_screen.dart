@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
+import '../domain/edit.dart';
 import '../capture/add_sheet.dart';
 import '../design/theme.dart';
 import '../domain/day.dart';
@@ -9,7 +10,7 @@ import '../ui/common.dart';
 import '../ui/kit.dart';
 import '../ui/pickers.dart';
 
-enum ListKind { project, inbox, someday }
+enum ListKind { list, inbox, someday }
 
 /// One list. Long press a task to choose several.
 class ListScreen extends StatefulWidget {
@@ -17,7 +18,7 @@ class ListScreen extends StatefulWidget {
     super.key,
     required this.deps,
     this.id,
-    this.kind = ListKind.project,
+    this.kind = ListKind.list,
   });
 
   final Deps deps;
@@ -35,11 +36,11 @@ class _ListScreenState extends State<ListScreen> {
 
   List<Task> get _tasks {
     final planner = deps.planner;
-    return planner.sorted(switch (widget.kind) {
+    return switch (widget.kind) {
       ListKind.inbox => planner.inbox(),
       ListKind.someday => planner.someday(),
-      ListKind.project => planner.inProject(widget.id!),
-    });
+      ListKind.list => planner.inList(widget.id!),
+    };
   }
 
   void _toggle(String id) => setState(() {
@@ -47,9 +48,9 @@ class _ListScreenState extends State<ListScreen> {
   });
 
   /// Applies one change to everything chosen, as one step to undo.
-  void _bulk(String message, String label, void Function(Task) apply) {
+  void _bulk(String message, Edit edit, void Function(Task) apply) {
     final chosen = _tasks.where((t) => _selected.contains(t.id)).toList();
-    deps.store.change(label, () {
+    deps.store.change(edit, () {
       chosen.forEach(apply);
     });
     setState(_selected.clear);
@@ -79,7 +80,7 @@ class _ListScreenState extends State<ListScreen> {
     if (action == 'rename') {
       final next = await askText(context, 'List name', initial: name);
       if (next != null && next.isNotEmpty) {
-        planner.updateProject(id, {'name': next});
+        planner.renameList(id, next);
       }
     } else if (action == 'delete') {
       if (await confirm(
@@ -91,7 +92,7 @@ class _ListScreenState extends State<ListScreen> {
           mounted) {
         final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
-        planner.deleteProject(id);
+        planner.deleteList(id);
         messenger
           ..removeCurrentSnackBar()
           ..showSnackBar(const SnackBar(content: Text('List deleted')));
@@ -102,17 +103,17 @@ class _ListScreenState extends State<ListScreen> {
   @override
   Widget build(BuildContext context) => Watch(deps, (context) {
     final planner = deps.planner;
-    final project = planner.project(widget.id);
-    if (widget.kind == ListKind.project && project == null) {
+    final list = planner.list(widget.id);
+    if (widget.kind == ListKind.list && list == null) {
       return const Scaffold(body: SizedBox());
     }
     final name = switch (widget.kind) {
       ListKind.inbox => 'Inbox',
       ListKind.someday => 'Someday',
-      ListKind.project => project!.name,
+      ListKind.list => list!.name,
     };
     final tasks = _tasks;
-    final open = tasks.where((t) => !t.closed).toList();
+    final open = tasks.where((t) => !t.done).toList();
     final done = tasks.where((t) => t.done).toList();
     final choosing = _selected.isNotEmpty;
 
@@ -133,7 +134,7 @@ class _ListScreenState extends State<ListScreen> {
       },
       child: TPage(
         title: choosing ? '${_selected.length} selected' : name,
-        sub: choosing || widget.kind != ListKind.project
+        sub: choosing || widget.kind != ListKind.list
             ? null
             : '${open.length} open · ${done.length} done',
         actions: [
@@ -143,7 +144,7 @@ class _ListScreenState extends State<ListScreen> {
               'Stop selecting',
               onTap: () => setState(_selected.clear),
             )
-          else if (widget.kind == ListKind.project)
+          else if (widget.kind == ListKind.list)
             RoundButton(
               Icons.more_horiz,
               'Rename or delete list',
@@ -156,13 +157,12 @@ class _ListScreenState extends State<ListScreen> {
             ? null
             : FilledButton.icon(
                 key: const Key('add-here'),
-                onPressed: () =>
-                    showAddSheet(context, deps, projectId: widget.id),
+                onPressed: () => showAddSheet(context, deps, listId: widget.id),
                 icon: const Icon(Icons.add),
                 label: Text('Add to $name', textAlign: TextAlign.center),
               ),
         children: [
-          if (widget.kind == ListKind.project && tasks.isNotEmpty) ...[
+          if (widget.kind == ListKind.list && tasks.isNotEmpty) ...[
             Bar(done.length / tasks.length),
             const SizedBox(height: 10),
           ],
@@ -215,19 +215,17 @@ class _ListScreenState extends State<ListScreen> {
       child: Row(
         children: [
           act(Icons.check, 'Done', () {
-            _bulk('Finished', 'Complete task', (t) {
-              if (!t.done) planner.complete(t.id);
-            });
+            _bulk('Finished', Edit.complete, (t) => planner.complete(t.id));
           }),
           act(Icons.calendar_today_outlined, 'Move', () async {
-            final picked = await pickWhen(context, planner.day);
+            final picked = await pickWhen(context, planner.today);
             if (picked == null || !mounted) return;
             final day = picked.value;
             _bulk(
               day == null
                   ? 'Moved to Someday:'
-                  : 'Moved to ${shortDay(day, planner.day).toLowerCase()}:',
-              'Plan',
+                  : 'Moved to ${shortDay(day, planner.today).toLowerCase()}:',
+              day == null ? Edit.park : Edit.move,
               (t) => planner.move(t.id, day),
             );
           }),
@@ -236,12 +234,12 @@ class _ListScreenState extends State<ListScreen> {
             if (picked == null || !mounted) return;
             _bulk(
               'Filed',
-              'File',
-              (t) => planner.update(t.id, {'projectId': picked.value}, 'File'),
+              Edit.change,
+              (t) => planner.file(t.id, picked.value),
             );
           }),
           act(Icons.delete_outline, 'Delete', () {
-            _bulk('Deleted', 'Delete task', (t) => planner.delete(t.id));
+            _bulk('Deleted', Edit.delete, (t) => planner.delete(t.id));
           }),
         ],
       ),
@@ -265,7 +263,7 @@ class CompletedScreen extends StatelessWidget {
       children: [
         if (log.isEmpty) const Blank('Finished tasks appear here.'),
         for (final (day, tasks) in log.take(60)) ...[
-          Heading(shortDay(day, planner.day), trailing: '${tasks.length}'),
+          Heading(shortDay(day, planner.today), trailing: '${tasks.length}'),
           for (final t in tasks) TaskCard(deps, t),
         ],
       ],
@@ -296,7 +294,7 @@ class TrashScreen extends StatelessWidget {
                   body: 'This cannot be undone.',
                   yes: 'Delete',
                 )) {
-                  planner.emptyOldTrash(all: true);
+                  planner.emptyTrash(all: true);
                 }
               },
               child: const Text('Empty trash'),

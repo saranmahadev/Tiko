@@ -81,7 +81,7 @@ void main() {
     await tap(t, text('OK'));
   }
 
-  testWidgets('STB-18 the real app from first launch to restore', (t) async {
+  testWidgets('REL-4 the real app from first launch to restore', (t) async {
     await launch(t);
     await tap(t, key('start'));
 

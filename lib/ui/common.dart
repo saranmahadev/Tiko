@@ -165,7 +165,7 @@ Future<DateTime?> pickDay(
   lastDate: DateTime(initial.year + 10),
 );
 
-const priorityNames = {0: 'None', 1: 'High', 2: 'Medium', 3: 'Low', 4: 'Low'};
+const priorityNames = {0: 'None', 1: 'High', 2: 'Medium', 3: 'Low'};
 
 /// Icons a list can carry.
 const listIcons = {
@@ -180,13 +180,16 @@ const listIcons = {
 /// Finishes or reopens a task and says what happened.
 void finish(BuildContext context, Deps deps, Task task, bool done) {
   final planner = deps.planner;
-  planner.complete(task.id, done: done);
-  if (!done) return;
+  if (!done) {
+    planner.reopen(task.id);
+    return;
+  }
+  planner.complete(task.id);
   var message = 'Done: ${task.title}';
   final after = planner.task(task.id);
-  final next = after?.planned ?? after?.deadline;
+  final next = after?.date;
   if (task.repeat != null && after != null && !after.done && next != null) {
-    message = 'Done. Next: ${shortDay(next, planner.day)}';
+    message = 'Done. Next: ${shortDay(next, planner.today)}';
   }
   undoBar(context, deps, message);
 }
@@ -199,7 +202,7 @@ void moveTask(BuildContext context, Deps deps, Task task, DateTime? day) {
     deps,
     day == null
         ? 'Moved to Someday'
-        : 'Moved to ${shortDay(day, deps.planner.day).toLowerCase()}',
+        : 'Moved to ${shortDay(day, deps.planner.today).toLowerCase()}',
   );
 }
 
@@ -216,21 +219,19 @@ List<(IconData, String)> taskMeta(
   bool showList = true,
 }) {
   final planner = deps.planner;
-  final today = planner.day;
-  final when = t.when;
-  final late = !t.closed && (t.deadline?.isBefore(today) ?? false);
+  final today = planner.today;
+  final date = t.date;
+  final late = !t.done && (date?.isBefore(today) ?? false);
   final (done, total) = planner.progress(t.id);
-  final project = showList ? planner.project(t.projectId) : null;
+  final list = showList ? planner.list(t.listId) : null;
   return [
-    if (showDay && when != null && !late)
-      (Icons.calendar_today_outlined, shortDay(when, today)),
-    if (late)
-      (Icons.error_outline, 'Late: was due ${shortDay(t.deadline!, today)}'),
-    if (t.at != null) (Icons.schedule, clockText(t.at!)),
-    if (t.reminders.isNotEmpty) (Icons.notifications_none, 'Reminder'),
+    if (showDay && date != null && !late)
+      (Icons.calendar_today_outlined, shortDay(date, today)),
+    if (late) (Icons.error_outline, 'Late: was for ${shortDay(date!, today)}'),
+    if (t.remindAt != null) (Icons.notifications_none, clockText(t.remindAt!)),
     if (t.repeat != null) (Icons.repeat, t.repeat!.label),
     if (total > 0) (Icons.checklist, '$done of $total'),
-    if (project != null) (Icons.folder_outlined, project.name),
+    if (list != null) (Icons.folder_outlined, list.name),
   ];
 }
 
@@ -347,10 +348,8 @@ class TaskCard extends StatelessWidget {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                      decoration: task.closed
-                          ? TextDecoration.lineThrough
-                          : null,
-                      color: task.closed
+                      decoration: task.done ? TextDecoration.lineThrough : null,
+                      color: task.done
                           ? Theme.of(context).colorScheme.onSurfaceVariant
                           : null,
                     ),
@@ -369,7 +368,7 @@ class TaskCard extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: choosing || task.closed
+      child: choosing || task.done
           ? card
           : Dismissible(
               key: ValueKey('row-${task.id}'),
@@ -387,7 +386,7 @@ class TaskCard extends StatelessWidget {
                 if (direction == DismissDirection.startToEnd) {
                   finish(context, deps, task, true);
                 } else {
-                  moveTask(context, deps, task, addDays(deps.planner.day, 1));
+                  moveTask(context, deps, task, addDays(deps.planner.today, 1));
                 }
                 return false;
               },

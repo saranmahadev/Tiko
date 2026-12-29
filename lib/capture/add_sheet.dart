@@ -12,7 +12,7 @@ void showAddSheet(
   Deps deps, {
   String? initial,
   DateTime? day,
-  String? projectId,
+  String? listId,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
@@ -21,12 +21,7 @@ void showAddSheet(
   enableDrag: false,
   builder: (context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: AddSheet(
-      deps: deps,
-      initial: initial,
-      day: day,
-      projectId: projectId,
-    ),
+    child: AddSheet(deps: deps, initial: initial, day: day, listId: listId),
   ),
 );
 
@@ -36,7 +31,7 @@ class AddSheet extends StatefulWidget {
     required this.deps,
     this.initial,
     this.day,
-    this.projectId,
+    this.listId,
   });
 
   final Deps deps;
@@ -44,7 +39,7 @@ class AddSheet extends StatefulWidget {
 
   /// Set when the screen underneath is about one day or one list.
   final DateTime? day;
-  final String? projectId;
+  final String? listId;
 
   @override
   State<AddSheet> createState() => _AddSheetState();
@@ -53,13 +48,13 @@ class AddSheet extends StatefulWidget {
 class _AddSheetState extends State<AddSheet> {
   late final _title = TextEditingController(text: widget.initial);
   late DateTime? _day = widget.day;
-  late String? _list = widget.projectId;
+  late String? _list = widget.listId;
   int? _remind;
   int _priority = 0;
   bool _missing = false;
 
   Deps get deps => widget.deps;
-  DateTime get today => deps.planner.day;
+  DateTime get today => deps.planner.today;
 
   @override
   void dispose() {
@@ -74,7 +69,7 @@ class _AddSheetState extends State<AddSheet> {
     final day = _day;
     if (day != null) return shortDay(day, today);
     if (_remind != null) return 'Today';
-    return deps.planner.project(_list)?.name ?? 'Inbox';
+    return deps.planner.list(_list)?.name ?? 'Inbox';
   }
 
   void _save() {
@@ -85,15 +80,13 @@ class _AddSheetState extends State<AddSheet> {
     }
     final where = _where;
     final day = _remind == null ? _day : _remindDay;
-    deps.planner.add(title, {
-      if (day != null) 'planned': dayKey(day),
-      if (_remind != null)
-        'reminders': [
-          {'from': 'planned', 'days': 0, 'at': _remind},
-        ],
-      'projectId': _list,
-      if (_priority > 0) 'priority': _priority,
-    });
+    deps.planner.add(
+      title,
+      date: day,
+      remindAt: _remind,
+      listId: _list,
+      priority: _priority,
+    );
     Navigator.pop(context);
     undoBar(context, deps, 'Added to $where');
   }
@@ -108,7 +101,7 @@ class _AddSheetState extends State<AddSheet> {
     );
     final text = Theme.of(context).textTheme;
     final day = _day;
-    final project = deps.planner.project(_list);
+    final list = deps.planner.list(_list);
     final twin = _twin();
     return Guard(
       dirty: () => _title.text.trim().isNotEmpty,
@@ -205,10 +198,10 @@ class _AddSheetState extends State<AddSheet> {
                               },
                             ),
                             Pill(
-                              project?.name ?? 'List',
+                              list?.name ?? 'List',
                               key: const Key('pill-list'),
                               icon: Icons.folder_outlined,
-                              on: project != null,
+                              on: list != null,
                               onTap: () async {
                                 final picked = await pickList(
                                   context,
@@ -279,7 +272,7 @@ class _AddSheetState extends State<AddSheet> {
     if (title.isEmpty) return null;
     return deps.planner
         .tasks()
-        .where((t) => !t.closed && t.title.toLowerCase() == title)
+        .where((t) => !t.done && t.title.toLowerCase() == title)
         .firstOrNull
         ?.title;
   }
