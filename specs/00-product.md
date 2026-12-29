@@ -2,7 +2,7 @@
 
 Personal task management that is complete in itself. No third-party integrations, one user, your data.
 
-Draft 2, 28 December 2026. Status: for your review.
+Draft 2, 28 December 2026. Research and the original feature set. Version 2.0 deliberately dropped much of it; see [`features/simple.md`](features/simple.md) for what the app does now.
 
 ## The short version
 

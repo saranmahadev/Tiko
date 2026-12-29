@@ -26,5 +26,6 @@ Android needs these without the app running, so they are plain text in the app's
 - The widget and the scheduled notifications refresh when the app is opened or data changes, not at midnight.
 - Alarms are inexact, so a notification can be a few minutes late.
 - A persistent reminder repeats hourly, four times.
-- The focus timer's finish sound plays only while the focus screen is open.
-- The focus background sound pauses when Tiko leaves the screen.
+
+## Data from before 2.0
+Habits, journal entries, goals and other records of removed features stay in the database and in backups. No screen shows them.
