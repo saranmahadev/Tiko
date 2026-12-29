@@ -50,8 +50,8 @@ class _AppShellState extends State<AppShell> {
   Future<void> _launched() async {
     final action = await widget.deps.device.takeLaunchAction();
     if (action == null || !mounted) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
     if (action == 'today') {
+      Navigator.of(context).popUntil((r) => r.isFirst);
       setState(() => _tab = 0);
     } else if (action == 'add') {
       _add();

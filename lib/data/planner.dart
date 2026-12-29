@@ -179,14 +179,17 @@ class Planner {
       {...t.doc, 'id': store.newId(), 'completedAt': _ms}..remove('repeat'),
     );
     final from = t.date ?? today;
-    _set(id, {
-      'date': dayKey(repeat.next(from)),
-      'repeat': Repeat(
-        unit: repeat.unit,
-        every: repeat.every,
-        anchorDay: repeat.anchorDay ?? from.day,
-      ).toDoc(),
-    });
+    final anchored = Repeat(
+      unit: repeat.unit,
+      every: repeat.every,
+      anchorDay: repeat.anchorDay ?? from.day,
+    );
+    // Days that have gone by are not owed.
+    var next = anchored.next(from);
+    while (!next.isAfter(today)) {
+      next = anchored.next(next);
+    }
+    _set(id, {'date': dayKey(next), 'repeat': anchored.toDoc()});
     for (final step in index.steps(id)) {
       _set(step.id, {'completedAt': null});
     }
@@ -324,9 +327,19 @@ class Planner {
 
   static const maxAttachment = 10 * 1024 * 1024;
 
+  /// All attachments together, so that a backup stays small enough to open.
+  static const maxAttached = 50 * 1024 * 1024;
+
+  bool roomFor(int bytes) =>
+      store.all('file').fold(bytes, (sum, f) => sum + (f['size'] as int)) <=
+      maxAttached;
+
   String attach(String taskId, String name, Uint8List data) {
     if (data.length > maxAttachment) {
       throw ArgumentError('Attachments can be up to 10 MB.');
+    }
+    if (!roomFor(data.length)) {
+      throw ArgumentError('Attachments can total up to 50 MB.');
     }
     final id = store.newId();
     store.change(Edit.change, () {

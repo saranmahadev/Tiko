@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/cues.dart';
 import '../app/deps.dart';
+import '../data/lock.dart';
 import '../design/theme.dart';
 import '../domain/edit.dart';
 
@@ -23,8 +24,7 @@ class _LockGateState extends State<LockGate> {
   DateTime? _left;
   final _pin = TextEditingController();
   String _error = '';
-  int _misses = 0;
-  DateTime? _blockedUntil;
+  bool _checking = false;
 
   @override
   void initState() {
@@ -38,6 +38,10 @@ class _LockGateState extends State<LockGate> {
         if (away == null || !_lock.enabled) return;
         if (widget.deps.store.clock().difference(away).inSeconds >=
             _lock.after) {
+          // Messages and the keyboard would show over the lock.
+          ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+          ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
+          FocusManager.instance.primaryFocus?.unfocus();
           setState(() => _locked = true);
           _fingerprint();
         }
@@ -57,7 +61,6 @@ class _LockGateState extends State<LockGate> {
   void _open() => setState(() {
     _locked = false;
     _error = '';
-    _misses = 0;
     _pin.clear();
   });
 
@@ -69,25 +72,23 @@ class _LockGateState extends State<LockGate> {
   }
 
   Future<void> _submit() async {
-    final now = widget.deps.store.clock();
-    if (_blockedUntil?.isAfter(now) ?? false) {
-      setState(() => _error = 'Too many tries. Wait a moment.');
-      return;
-    }
-    final ok = await _lock.check(_pin.text);
+    if (_checking || _pin.text.isEmpty) return;
+    _checking = true;
+    final result = await _lock.attempt(_pin.text);
+    _checking = false;
     if (!mounted) return;
-    if (ok) {
+    if (result == PinResult.right) {
       _open();
       return;
     }
-    _pin.clear();
-    // Slows down guessing.
-    if (++_misses >= 5) {
-      _blockedUntil = now.add(const Duration(seconds: 30));
-      _misses = 0;
-    }
+    // Kept while waiting, so it need not be typed again.
+    if (result == PinResult.wrong) _pin.clear();
     widget.deps.cues.play(Cue.error);
-    setState(() => _error = 'That PIN is not right.');
+    setState(
+      () => _error = result == PinResult.wait
+          ? 'Too many tries. Wait a moment.'
+          : 'That PIN is not right.',
+    );
   }
 
   void _type(String digit) {

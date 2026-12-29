@@ -4,7 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tiko/data/backup.dart';
-import 'package:tiko/data/planner.dart';
+import 'package:tiko/data/lock.dart';
+import 'package:tiko/data/secret.dart';
 import 'package:tiko/data/transfer.dart';
 import 'package:tiko/domain/repeat.dart';
 
@@ -34,7 +35,9 @@ void main() {
   testWidgets('TSK-11 an overdue task can be given a picked date', (t) async {
     h.planner.add('Old', date: DateTime(2026, 12, 1));
     await h.start(t);
-    await tapAndSettle(t, key('catch-up'));
+    await tapAndSettle(t, key('tab-Search'));
+    await t.enterText(find.byType(TextField), 'Old');
+    await t.pumpAndSettle();
     await tapAndSettle(t, text('Old').last);
     await tapAndSettle(t, text('When'));
     await tapAndSettle(t, text('Pick a date'));
@@ -81,12 +84,23 @@ void main() {
   });
 
   test('DTA-10 a backup with a record without an id is refused', () async {
-    h.store.replaceAll({});
-    h.db.put('task', 'x', '{"title":"no id"}');
-    final bad = Harness();
-    final file = await makeBackup(Harness.over(h.db).store, 'p', rounds: 2);
-    await expectLater(readBackup(file, 'p'), throwsA(isA<BackupError>()));
-    expect(bad.planner.tasks(), isEmpty);
+    final records = utf8.encode('{"task":[{"title":"no id"}]}');
+    final salt = randomSalt();
+    final file = [
+      ...utf8.encode(
+        'TIKO\n{"version":1,"rounds":2,"salt":"${base64Encode(salt)}"}\n',
+      ),
+      ...await seal([
+        ...[0, 0, 0, records.length],
+        ...records,
+      ], await deriveKey('p', salt, 2)),
+    ];
+    await expectLater(
+      readBackup(file, 'p'),
+      throwsA(
+        isA<BackupError>().having((e) => e.message, 'why', contains('damaged')),
+      ),
+    );
   });
 
   testWidgets('DTA-11 an unknown priority does not break a screen', (t) async {

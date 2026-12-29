@@ -35,7 +35,11 @@ class BackupScreen extends StatelessWidget {
       say(context, 'The passphrases did not match. Nothing was saved.');
       return;
     }
-    final file = await makeBackup(deps.store, pass, rounds: deps.pinRounds);
+    final file = await busy(
+      context,
+      'Locking your backup',
+      makeBackup(deps.store, pass, rounds: deps.backupRounds),
+    );
     if (!context.mounted) return;
     final saved = await fileAction(
       context,
@@ -53,9 +57,13 @@ class BackupScreen extends StatelessWidget {
     final file = await fileAction(context, deps.device.openFile);
     if (file == null || !context.mounted) return;
     final pass = await askText(context, 'Passphrase', obscure: true);
-    if (pass == null) return;
+    if (pass == null || !context.mounted) return;
     try {
-      final backup = await readBackup(file, pass);
+      final backup = await busy(
+        context,
+        'Opening your backup',
+        readBackup(file, pass),
+      );
       if (!context.mounted) return;
       final here = deps.planner.tasks().length;
       final there = (backup.docs['task'] ?? const [])
@@ -74,7 +82,11 @@ class BackupScreen extends StatelessWidget {
       }
       await deps.snapshots?.keepCurrent();
       applyBackup(deps.store, backup);
-      if (context.mounted) say(context, 'Restored');
+      if (!context.mounted) return;
+      say(context, 'Restored');
+      if (deps.planner.tasks().any((t) => !t.done && t.remindAt != null)) {
+        await askToRing(context, deps);
+      }
     } on BackupError catch (e) {
       deps.cues.play(Cue.error);
       if (context.mounted) say(context, e.message);

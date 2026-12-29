@@ -9,7 +9,14 @@ A clean-up and hardening pass before a public release.
 - Screens stay quick with thousands of tasks; unlocking and backups no longer pause the app.
 - Daily snapshots keep one copy of each attachment instead of one per snapshot.
 - Sounds now play when a list is deleted or a task recovered.
-- Data from 2.0.0 and earlier is not carried over.
+- Fixed: a backup with large attachments could be saved but not restored. Attachments now total at most 50 MB, and backup files are about a third smaller. Backups made by 2.0.0 and earlier cannot be opened.
+- Fixed: a repeating task finished late now moves to its next date after today.
+- Fixed: picking a date for an overdue task, and typed notes lost by a stray tap.
+- Fixed: a failed write could leave the screen showing what was not saved.
+- Tiko says when a reminder cannot ring, and reminders return after an app update.
+- The wait after wrong PINs survives a restart, and locking clears messages that name tasks.
+- Phone-to-phone transfer no longer copies data the new phone could not open.
+- Deleting a list can be undone.
 
 ## 2.0.0 Simpler
 - New screens: a floating bar for Today, Plan, Add, Lists and Search.

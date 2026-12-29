@@ -14,7 +14,7 @@ void main() {
     final file = h.planner.attach(t.id, 'a.txt', utf8.encode('the terms'));
     h.store.setSetting('lock.pin', 'phone-only');
     final backup = await makeBackup(h.store, 'horse staple', rounds: 2);
-    expect(utf8.decode(backup), isNot(contains('Secret plan')));
+    expect(String.fromCharCodes(backup), isNot(contains('Secret plan')));
 
     final other = Harness();
     other.store.setSetting('lock.pin', 'its-own');
@@ -29,8 +29,10 @@ void main() {
   test('DTA-1 junk and crafted files are refused', () async {
     for (final junk in [
       'junk',
-      '{"tiko":2}',
-      '{"tiko":1,"rounds":999999999,"salt":"","data":""}',
+      '{"tiko":1}',
+      'TIKO\nnot json\n',
+      'TIKO\n{"version":1,"rounds":999999999,"salt":""}\nx',
+      'TIKO\n{"version":2}\n',
     ]) {
       await expectLater(
         readBackup(utf8.encode(junk), 'x'),

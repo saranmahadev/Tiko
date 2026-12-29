@@ -65,7 +65,8 @@ class ReminderReceiver : BroadcastReceiver() {
             context,
             id,
             Intent(context, MainActivity::class.java)
-                .putExtra(EXTRA_OPEN, "today"),
+                .putExtra(EXTRA_OPEN, "today")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         manager.notify(
@@ -83,6 +84,11 @@ class ReminderReceiver : BroadcastReceiver() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) Reminders.schedule(context)
+        // Both a restart and an update drop the alarms.
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
+            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        ) {
+            Reminders.schedule(context)
+        }
     }
 }

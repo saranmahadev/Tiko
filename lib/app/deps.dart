@@ -11,6 +11,7 @@ class Deps {
     required this.store,
     required this.device,
     this.pinRounds = 120000,
+    this.backupRounds = 600000,
     this.snapshots,
   });
 
@@ -25,6 +26,9 @@ class Deps {
   final Store store;
   final Device device;
   final int pinRounds;
+
+  /// A backup file can be attacked at leisure, so its key is slower to make.
+  final int backupRounds;
 
   Planner get planner => Planner(store);
 

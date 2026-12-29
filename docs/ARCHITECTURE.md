@@ -37,9 +37,9 @@ A new field needs no migration: absent means unset. A change to what a field mea
 
 ## Encryption and copies
 
-The database key is 32 random bytes in the Android Keystore. A backup is one file encrypted from a passphrase (PBKDF2, AES-GCM). Daily snapshots are in the app's private storage, keyed by the database key, with each attachment stored once: they undo mistakes but do not survive uninstalling. Slow key work and large encryption run on another isolate.
+The database key is 32 random bytes in the Android Keystore. A backup is one binary file encrypted from a passphrase (PBKDF2 with 600,000 rounds, AES-GCM); attachments are capped at 50 MB in total so that it can always be opened again. Daily snapshots are in the app's private storage, keyed by the database key, with each attachment stored once: they undo mistakes but do not survive uninstalling. Slow key work and large encryption run on another isolate.
 
-Android needs two things without the app running, so they are plain text in private storage: the next 60 notifications and the widget's lines. With a PIN set, notifications carry no titles and the widget lists nothing. Automatic Android backup is off.
+Android needs two things without the app running, so they are plain text in private storage: the next 60 notifications and the widget's lines. With a PIN set, notifications carry no titles and the widget lists nothing. Android cloud backup and phone-to-phone transfer are off, since the key would not travel with the data.
 
 ## Dependencies and why
 

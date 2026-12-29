@@ -4,6 +4,9 @@ import '../platform/device.dart';
 import 'secret.dart';
 import 'store.dart';
 
+/// What came of trying a PIN.
+enum PinResult { right, wrong, wait }
+
 /// PIN lock and screenshot blocking.
 class Lock {
   Lock(this.store, this.device, {required this.rounds});
@@ -35,12 +38,37 @@ class Lock {
     );
   }
 
-  Future<bool> check(String pin) async {
+  static const _tries = 5;
+  static const _pause = Duration(seconds: 30);
+
+  /// Checks [pin], making guessing slow. The count is stored, so starting the
+  /// app again does not reset it.
+  Future<PinResult> attempt(String pin) async {
+    final now = store.clock().millisecondsSinceEpoch;
+    final until = int.tryParse(store.setting('lock.until') ?? '') ?? 0;
+    // A wait longer than the pause means the clock was moved; start afresh.
+    if (until > now && until - now <= _pause.inMilliseconds) {
+      return PinResult.wait;
+    }
+    // Counted before the slow check, so closing the app cannot skip it.
+    final misses = (int.tryParse(store.setting('lock.misses') ?? '') ?? 0) + 1;
+    store.setSetting('lock.misses', '${misses % _tries}');
+    if (misses >= _tries) {
+      store.setSetting('lock.until', '${now + _pause.inMilliseconds}');
+    }
     final [salt, hash] = _pin.split('|');
-    return await _hash(pin, base64Decode(salt)) == hash;
+    if (await _hash(pin, base64Decode(salt)) != hash) return PinResult.wrong;
+    _forgetTries();
+    return PinResult.right;
+  }
+
+  void _forgetTries() {
+    store.setSetting('lock.misses', '0');
+    store.setSetting('lock.until', '0');
   }
 
   void disable() {
+    _forgetTries();
     store.setSetting('lock.pin', '');
     store.setSetting('lock.bio', 'no');
   }

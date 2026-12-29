@@ -54,6 +54,9 @@ class _AddSheetState extends State<AddSheet> {
   int _priority = 0;
   bool _missing = false;
 
+  /// Notifications were refused, so the reminder chosen will not ring.
+  bool _silent = false;
+
   Deps get deps => widget.deps;
   DateTime get today => deps.planner.today;
 
@@ -195,6 +198,10 @@ class _AddSheetState extends State<AddSheet> {
                                 );
                                 if (picked != null) {
                                   setState(() => _remind = picked.value);
+                                  if (picked.value == null) return;
+                                  final ok = await deps.device
+                                      .requestNotifications();
+                                  if (mounted) setState(() => _silent = !ok);
                                 }
                               },
                             ),
@@ -233,6 +240,11 @@ class _AddSheetState extends State<AddSheet> {
                             ),
                           ],
                         ),
+                        if (_silent && _remind != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(silentReminders, style: text.bodySmall),
+                          ),
                         if (twin != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),

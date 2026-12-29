@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
@@ -39,6 +41,44 @@ void undoBar(BuildContext context, Deps deps, String message) {
 void say(BuildContext context, String message) => ScaffoldMessenger.of(context)
   ..removeCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(message)));
+
+const silentReminders =
+    'Notifications are off for Tiko, so reminders will not ring. '
+    'Turn them on in Android settings.';
+
+/// Asks to show notifications, and says so if that is refused.
+Future<void> askToRing(BuildContext context, Deps deps) async {
+  if (!await deps.device.requestNotifications() && context.mounted) {
+    say(context, silentReminders);
+  }
+}
+
+/// Shows that something slow is being done, and keeps taps away meanwhile.
+Future<T> busy<T>(BuildContext context, String label, Future<T> work) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        content: Row(
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(width: 20),
+            Expanded(child: Text(label)),
+          ],
+        ),
+      ),
+    ),
+  );
+  unawaited(navigator.push(route));
+  try {
+    return await work;
+  } finally {
+    navigator.removeRoute(route);
+  }
+}
 
 /// Asks before something that cannot be taken back.
 Future<bool> confirm(
@@ -156,7 +196,8 @@ Future<DateTime?> pickDay(
   DateTime? first,
 }) => showDatePicker(
   context: context,
-  initialDate: initial,
+  // The picker cannot open on a day it does not offer.
+  initialDate: first != null && initial.isBefore(first) ? first : initial,
   firstDate: first ?? DateTime(initial.year - 2),
   lastDate: DateTime(initial.year + 10),
 );

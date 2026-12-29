@@ -53,7 +53,7 @@ class TodayScreen extends StatelessWidget {
           'Want a short reminder of your day, morning and evening?',
           () {
             store.setSetting('digest', 'yes');
-            deps.device.requestNotifications();
+            askToRing(context, deps);
           },
           () => store.setSetting('digest', 'no'),
         ),

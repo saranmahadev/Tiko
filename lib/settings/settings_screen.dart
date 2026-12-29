@@ -58,7 +58,7 @@ class SettingsScreen extends StatelessWidget {
             store.setting('digest') == 'yes',
             (v) {
               store.setSetting('digest', v ? 'yes' : 'no');
-              if (v) deps.device.requestNotifications();
+              if (v) askToRing(context, deps);
             },
             'Morning and evening',
           ),

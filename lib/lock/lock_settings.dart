@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
+import '../data/lock.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
 
@@ -23,10 +24,16 @@ class LockSettings extends StatelessWidget {
             if (!on) {
               final pin = await askText(context, 'Current PIN', obscure: true);
               if (pin == null) return;
-              if (await lock.check(pin)) {
+              final result = await lock.attempt(pin);
+              if (result == PinResult.right) {
                 lock.disable();
               } else if (context.mounted) {
-                say(context, 'That PIN is not right.');
+                say(
+                  context,
+                  result == PinResult.wait
+                      ? 'Too many tries. Wait a moment.'
+                      : 'That PIN is not right.',
+                );
               }
               return;
             }

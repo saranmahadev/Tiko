@@ -22,7 +22,7 @@ class Task {
   String? get parentId => doc['parentId'] as String?;
 
   /// 1 is most urgent; 0 is unset.
-  int get priority => doc['priority'] as int? ?? 0;
+  int get priority => (doc['priority'] as int? ?? 0).clamp(0, 3);
 
   /// The day the task is for.
   late final DateTime? date = parseDay(doc['date']);

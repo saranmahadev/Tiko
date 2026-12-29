@@ -63,7 +63,8 @@ class Store extends ChangeNotifier {
     try {
       db.batch(() => result = body());
     } catch (_) {
-      _restore(before);
+      // The database has rolled itself back.
+      _remember(before);
       rethrow;
     } finally {
       _open = null;
@@ -80,30 +81,30 @@ class Store extends ChangeNotifier {
 
   void put(String kind, Doc doc) => change(Edit.change, () {
     final id = doc['id'] as String;
-    _open!.add((kind, id, get(kind, id)));
+    final old = get(kind, id);
+    db.put(kind, id, jsonEncode(doc));
+    _open!.add((kind, id, old));
     (_docs[kind] ??= {})[id] = doc;
     _derived.remove(kind);
-    db.put(kind, id, jsonEncode(doc));
   });
 
   void remove(String kind, String id) => change(Edit.change, () {
     final old = get(kind, id);
     if (old == null) return;
+    db.remove(kind, id);
     _open!.add((kind, id, old));
     _docs[kind]!.remove(id);
     _derived.remove(kind);
-    db.remove(kind, id);
   });
 
-  void _restore(List<(String, String, Doc?)> before) {
+  /// Puts back in memory what was there before the writes in [before].
+  void _remember(List<(String, String, Doc?)> before) {
     for (final (kind, id, doc) in before.reversed) {
       _derived.remove(kind);
       if (doc == null) {
         _docs[kind]?.remove(id);
-        db.remove(kind, id);
       } else {
         (_docs[kind] ??= {})[id] = doc;
-        db.put(kind, id, jsonEncode(doc));
       }
     }
   }
@@ -111,9 +112,19 @@ class Store extends ChangeNotifier {
   /// Takes back the last step; false if there is none.
   bool undo() {
     if (_undo.isEmpty) return false;
-    final before = _undo.removeLast();
+    final before = _undo.last;
+    db.batch(() {
+      for (final (kind, id, doc) in before.reversed) {
+        if (doc == null) {
+          db.remove(kind, id);
+        } else {
+          db.put(kind, id, jsonEncode(doc));
+        }
+      }
+    });
+    _undo.removeLast();
+    _remember(before);
     _unchanged = false;
-    db.batch(() => _restore(before));
     notifyListeners();
     onStep?.call(Edit.undone);
     return true;
@@ -124,8 +135,8 @@ class Store extends ChangeNotifier {
   /// Settings are not part of undo.
   void setSetting(String key, String value) {
     final doc = <String, dynamic>{'id': key, 'value': value};
-    (_docs['setting'] ??= {})[key] = doc;
     db.put('setting', key, jsonEncode(doc));
+    (_docs['setting'] ??= {})[key] = doc;
     notifyListeners();
   }
 

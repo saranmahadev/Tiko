@@ -1,6 +1,7 @@
 package dev.tiko.tiko
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
@@ -14,12 +15,15 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import kotlin.concurrent.thread
 
 private const val SAVE = 41
 private const val OPEN = 42
 private const val NOTIFY = 43
 const val EXTRA_OPEN = "open"
-private const val MAX_BYTES = 20 * 1024 * 1024
+// A backup holds up to 50 MB of attachments besides the records.
+private const val MAX_BACKUP = 80 * 1024 * 1024
+private const val MAX_ATTACHMENT = 10 * 1024 * 1024
 private const val PICK = 44
 private const val MAX_SHARED = 500
 
@@ -132,7 +136,12 @@ class MainActivity : FlutterActivity() {
                     "requestNotifications" -> when {
                         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-                            PackageManager.PERMISSION_GRANTED -> result.success(true)
+                            PackageManager.PERMISSION_GRANTED ->
+                            // Allowed, unless turned off in Android settings.
+                            result.success(
+                                getSystemService(NotificationManager::class.java)
+                                    .areNotificationsEnabled(),
+                            )
                         pendingNotify != null -> result.success(false)
                         else -> {
                             pendingNotify = result
@@ -215,33 +224,46 @@ class MainActivity : FlutterActivity() {
             result.success(if (requestCode == SAVE) false else null)
             return
         }
-        try {
-            if (requestCode == SAVE) {
-                contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes!!) }
-                result.success(true)
-            } else {
-                contentResolver.openInputStream(uri)!!.use { input ->
-                    val out = ByteArrayOutputStream()
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        out.write(buffer, 0, n)
-                        require(out.size() <= MAX_BYTES) { "too large" }
-                    }
+        // Files can be large or slow to reach, so not on the main thread.
+        thread {
+            try {
+                val answer: Any = if (requestCode == SAVE) {
+                    contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes!!) }
+                    true
+                } else {
+                    val limit = if (requestCode == PICK) MAX_ATTACHMENT else MAX_BACKUP
+                    val content = read(uri, limit)
                     if (requestCode == PICK) {
-                        result.success(
-                            mapOf("name" to nameOf(uri), "bytes" to out.toByteArray()),
-                        )
+                        mapOf("name" to nameOf(uri), "bytes" to content)
                     } else {
-                        result.success(out.toByteArray())
+                        content
                     }
                 }
+                runOnUiThread { result.success(answer) }
+            } catch (e: TooLarge) {
+                runOnUiThread { result.error("file", "That file is too large", null) }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    result.error("file", "The file could not be read or written", null)
+                }
             }
-        } catch (e: Exception) {
-            result.error("file", "The file could not be read or written", null)
         }
     }
+
+    private class TooLarge : Exception()
+
+    private fun read(uri: android.net.Uri, limit: Int): ByteArray =
+        contentResolver.openInputStream(uri)!!.use { input ->
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                out.write(buffer, 0, n)
+                if (out.size() > limit) throw TooLarge()
+            }
+            out.toByteArray()
+        }
 
     private fun biometricsAvailable(): Boolean = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->

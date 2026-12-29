@@ -54,6 +54,7 @@ class FakeDevice implements Device {
 
   @override
   Future<bool> requestNotifications() async => accept;
+
   /// Set to make the phone refuse reminders.
   bool refuse = false;
   @override
@@ -61,6 +62,7 @@ class FakeDevice implements Device {
     if (refuse) throw const DeviceError('refused');
     scheduled = all;
   }
+
   @override
   Future<void> updateWidget(List<String> lines) async => widgetLines = lines;
   @override

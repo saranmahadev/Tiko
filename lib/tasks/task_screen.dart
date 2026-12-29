@@ -75,33 +75,39 @@ class _TaskScreenState extends State<TaskScreen> {
       t.date ?? planner.today,
       current: t.remindAt,
     );
-    if (picked != null) planner.setReminder(id, picked.value);
+    if (picked == null) return;
+    planner.setReminder(id, picked.value);
+    if (picked.value != null && mounted) await askToRing(context, deps);
   }
 
   Future<void> _notes(Task t) async {
     var text = t.notes;
     final saved = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Notes'),
-        content: TextFormField(
-          key: const Key('notes'),
-          initialValue: t.notes,
-          autofocus: true,
-          minLines: 4,
-          maxLines: 10,
-          onChanged: (v) => text = v,
+      barrierDismissible: false,
+      builder: (context) => Guard(
+        dirty: () => text.trim() != t.notes.trim(),
+        child: AlertDialog(
+          title: const Text('Notes'),
+          content: TextFormField(
+            key: const Key('notes'),
+            initialValue: t.notes,
+            autofocus: true,
+            minLines: 4,
+            maxLines: 10,
+            onChanged: (v) => text = v,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, text.trim()),
+              child: const Text('Save'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
     if (saved != null) planner.setNotes(id, saved);
@@ -112,6 +118,10 @@ class _TaskScreenState extends State<TaskScreen> {
     if (picked == null || !mounted) return;
     if (picked.$2.length > Planner.maxAttachment) {
       say(context, 'Attachments can be up to 10 MB.');
+      return;
+    }
+    if (!planner.roomFor(picked.$2.length)) {
+      say(context, 'No room: attachments can total up to 50 MB.');
       return;
     }
     planner.attach(id, picked.$1, picked.$2);

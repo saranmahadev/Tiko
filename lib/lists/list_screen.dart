@@ -91,12 +91,11 @@ class _ListScreenState extends State<ListScreen> {
             yes: 'Delete',
           ) &&
           mounted) {
-        final messenger = ScaffoldMessenger.of(context);
-        Navigator.pop(context);
+        // This screen is about to go, so the message hangs on what stays.
+        final navigator = Navigator.of(context);
+        navigator.pop();
         planner.deleteList(id);
-        messenger
-          ..removeCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('List deleted')));
+        undoBar(navigator.context, deps, 'List deleted');
       }
     }
   }

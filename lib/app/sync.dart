@@ -31,14 +31,13 @@ class PhoneSync {
       ...lines,
     ].join('\n');
     if (state == _sent) return;
-    final first = _sent == null;
     _sent = state;
-    await deps.device.schedule(next);
-    await deps.device.updateWidget(lines);
-    // Asked when the first reminder is set, not at first launch.
-    if (next.isNotEmpty && store.setting('asked') != 'yes' && !first) {
-      store.setSetting('asked', 'yes');
-      await deps.device.requestNotifications();
+    try {
+      await deps.device.schedule(next);
+      await deps.device.updateWidget(lines);
+    } catch (_) {
+      // The phone refused; the next change tries again.
+      _sent = null;
     }
   }
 }
