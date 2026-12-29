@@ -8,20 +8,20 @@ A slice is the smallest usable piece, for example "add a cash expense and see th
 
 1. **Spec.** Write or update the feature spec in `specs/features/`. Commit alone: `spec(tasks): ...`.
 2. **Red.** Write the tests, named after the criterion IDs (`TSK-1`, ...). Commit: `test(tasks): ...`. This commit is allowed to fail.
-3. **Green.** Write the least code that passes. Commit: `feat(tasks): ...`, with the criteria ticked `[x]` in the spec and the roadmap updated. Refactors get their own `refactor:` commit and never change behaviour.
+3. **Green.** Write the least code that passes. Commit: `feat(tasks): ...`, with the criteria ticked `[x]` in the spec. Refactors get their own `refactor:` commit and never change behaviour.
 4. **Gate.** Before pushing, all of these pass:
-   - `dart format --set-exit-if-changed lib test tool`
+   - `dart format --set-exit-if-changed lib test tool integration_test`
    - `flutter analyze` (no issues)
    - `flutter test`
    - `dart run tool/check_manifest.dart`
    - `scripts/spec_check.sh` (every `[x]` criterion has a test)
 5. **Push** after each green slice.
 
-If the code must differ from a spec or a design board, change the spec first in its own commit. They never disagree.
+If the code must differ from a spec, change the spec first in its own commit. They never disagree.
 
 ## Spec format
 
-Each feature file: purpose, screens, data, edge cases, numbered criteria.
+Each feature file: purpose where it is not obvious, numbered criteria, and any table the criteria need.
 
 ```
 - [x] TSK-1 Done and tested
@@ -29,9 +29,9 @@ Each feature file: purpose, screens, data, edge cases, numbered criteria.
 - [?] TSK-3 Built but unverified (needs a device, an emulator or a real person)
 ```
 
-## Phase exit gate
+## Release gate
 
-A phase closes only when its exit gate in `ROADMAP.md` is met and the full gate above passes, plus `flutter build apk --debug`. Then: update `CHANGELOG.md`, tag `phase-N` (tags may not reach the remote from a cloud session; say so in the report), and report: what works, what the tests cover, what is `[?]`.
+A release needs the full gate above, `scripts/linux_e2e.sh`, a release APK that passes `scripts/check_apk_permissions.sh`, and an updated `CHANGELOG.md`. Report what works, what the tests cover and what is `[?]`.
 
 ## Git
 
@@ -49,8 +49,8 @@ A phase closes only when its exit gate in `ROADMAP.md` is met and the full gate 
 
 ## Checkpoints
 
-Report at the end of each phase. Stop and ask only for real decisions, recorded in `specs/decisions/`.
+Stop and ask only for real decisions, recorded in `specs/decisions/`.
 
 ## Release flow
 
-Work happens on a branch and reaches `main` through a pull request that passes CI. Publishing APKs is added in the release phase, and only when the owner asks.
+Work happens on a branch and reaches `main` through a pull request that passes CI. APKs are published only when the owner asks.

@@ -5,14 +5,14 @@ Offline-first personal task manager for Android. No account, no network, no inte
 Write it down, pick a day, get it done. Reminders, repeats, lists, a week plan and a calm way to catch up, with your data kept on your phone.
 
 ## Status
-2.0.0. See [`specs/features/simple.md`](specs/features/simple.md) for what the app does. Tested off-device, not yet on a phone.
+Pre-release. Tested off-device, not yet on a phone. [`specs/features/`](specs/features) describes what the app does.
 
 ## Build and check
 Flutter 3.50.4, Android SDK 36. Android 8 or later.
 
 ```bash
 flutter pub get
-dart format --set-exit-if-changed lib test tool
+dart format --set-exit-if-changed lib test tool integration_test
 flutter analyze
 flutter test
 dart run tool/check_manifest.dart
@@ -32,7 +32,7 @@ printf 'storeFile=release.jks\nstorePassword=...\nkeyAlias=tiko\nkeyPassword=...
 Neither file is committed. The release workflow reads the same values from the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep a copy of the key: losing it means reinstalling.
 
 ## Documents
-[`PROCESS.md`](PROCESS.md), [`specs/`](specs/README.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), design boards in `specs/design/`.
+[`PROCESS.md`](PROCESS.md), [`specs/`](specs/README.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`ROADMAP.md`](ROADMAP.md).
 
 ## Logo
 `python3 tool/make_logo.py` writes the icon layers; `lib/design/logo.dart` draws the same mark in the app.

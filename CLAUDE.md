@@ -23,12 +23,13 @@ flutter build apk --debug
 
 ## Rules
 - Work on the session's `claude/...` branch only. No PR, merge or force-push unless asked.
+- Lower layers never import higher ones; see `docs/ARCHITECTURE.md`.
 - Loop: spec, then `test:` (red), then `feat:` (green); end commits with the attribution lines the session gives.
 - Import Material from `package:material_ui/material_ui.dart`.
 - Colours only from `TikoColors` through the theme; fixed colours only in `lib/design/`.
-- All changes to data go through `Store`, so undo, history, trash and backup cover them.
+- All changes to data go through `Store`, so undo, trash and backup cover them.
 - Never add a network permission, analytics, ads or accounts.
-- Dependencies need a reason in `specs/02-architecture.md`.
+- Dependencies need a reason in `docs/ARCHITECTURE.md`.
 
 ## State
 See `ROADMAP.md` for phase status and `CHANGELOG.md` for releases.

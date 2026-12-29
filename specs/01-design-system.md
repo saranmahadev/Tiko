@@ -1,6 +1,6 @@
 # Tiko UI design
 
-Screens: <https://claude.ai/artifact/FqnUFzhrVv7TbccpjQRJQf> (private to the owner unless shared). Tokens: `lib/design/theme.dart`. Shared pieces: `lib/ui/kit.dart`.
+Screens: <https://claude.ai/artifact/FqnUFzhrVv7TbccpjQRJQf> (private to the owner unless shared). Tokens: `lib/design/theme.dart`. Shared pieces: `lib/ui/kit.dart`, `lib/tasks/task_card.dart`.
 
 ## Principles
 

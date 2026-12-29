@@ -1,1 +1,62 @@
-See [`specs/02-architecture.md`](../specs/02-architecture.md). Flow: screen → `Store` (change, record undo and history, write) → listeners rebuild.
+# Architecture
+
+One Flutter app, one encrypted database, no network.
+
+## Layers
+
+| Folder in `lib/` | What it holds | May import |
+|---|---|---|
+| `domain/` | Tasks, repeats, reminders, search: plain Dart | itself |
+| `platform/` | The `Device` seam to Android | domain |
+| `data/` | Store, database, planner, backup, snapshots, import and export, lock | domain, platform |
+| `design/` | Theme and logo | itself |
+| `ui/` | Shared widgets and dialogs | domain, platform, design, app |
+| `app/` | Start-up, `Deps`, cues, reminder sync | anything |
+| one folder per feature | `today`, `capture`, `tasks`, `plan`, `lists`, `search`, `settings`, `backup`, `lock`, `shell` | anything |
+
+`test/app/layers_test.dart` enforces the lower rows.
+
+## How a change flows
+
+A screen calls `Planner`. `Planner` writes through `Store.change`, which wraps every write in one database transaction, keeps the previous documents for undo, then tells listeners what happened (an `Edit`). Screens rebuild, sounds play, and reminders and the widget are brought up to date. A failed action rolls back.
+
+Screens read through `TaskIndex`, which groups tasks by day and by parent and is rebuilt only after tasks change. Actions on many tasks take the index once before writing.
+
+## Data
+
+One table of JSON documents (`kind`, `id`, `data`) in SQLite encrypted with SQLite3 Multiple Ciphers, and one for attachment bytes. See decision 0003.
+
+| Kind | Fields |
+|---|---|
+| `task` | `title`, `notes`, `date`, `remindAt`, `repeat`, `priority`, `listId`, `parentId`, `someday`, `createdAt`, `completedAt`, `deletedAt`, `sample` |
+| `list` | `name`, `icon` |
+| `file` | `taskId`, `name`, `size` |
+| `setting` | `value` |
+
+A new field needs no migration: absent means unset. A change to what a field means does need one, and from the first public release on, data written by an older version must keep opening.
+
+## Encryption and copies
+
+The database key is 32 random bytes in the Android Keystore. A backup is one file encrypted from a passphrase (PBKDF2, AES-GCM). Daily snapshots are in the app's private storage, keyed by the database key, with each attachment stored once: they undo mistakes but do not survive uninstalling. Slow key work and large encryption run on another isolate.
+
+Android needs two things without the app running, so they are plain text in private storage: the next 60 notifications and the widget's lines. With a PIN set, notifications carry no titles and the widget lists nothing. Automatic Android backup is off.
+
+## Dependencies and why
+
+| Package | Why |
+|---|---|
+| material_ui | Material widgets, as in the sibling projects |
+| sqlite3 (hook `source: sqlite3mc`) | encryption at rest |
+| path, path_provider | database file location |
+| flutter_secure_storage | database key in the Android Keystore |
+| cryptography | PBKDF2 for the PIN, AES-GCM for backups; pure Dart |
+| integration_test (dev) | runs the real app on a device; not shipped |
+
+Device features (files, notifications, widget, sounds) go through `lib/platform/device.dart` to Kotlin, so no package or permission is added for them.
+
+## Known limits
+
+- The widget and scheduled notifications refresh when the app is opened or data changes, not at midnight.
+- Alarms are inexact, so a notification can be a few minutes late.
+- A task has one reminder.
+- Everything is held in memory. This is comfortable for tens of thousands of tasks.

@@ -4,5 +4,6 @@
 |---|---|
 | Application id | `dev.tiko.tiko` (fixed once published) |
 | Licence | none yet |
-| Sync | not in 1.0; see the roadmap |
-| Daily free time | 6 hours, changeable in settings |
+| Sync | not planned; see the roadmap |
+| Release signing key | not yet made; see the README |
+| Name and store listing | "Tiko"; no listing or privacy text yet |

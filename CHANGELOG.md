@@ -2,6 +2,15 @@
 
 Each roadmap phase is a release. Built on 28 December 2026; none has been tried on a phone yet.
 
+## 2.1.0 Stabilised
+A clean-up and hardening pass before a public release.
+- Removed all that 2.0 left behind: edit history, the stored records and code of removed features, and unused sounds.
+- A task now has one date and one reminder.
+- Screens stay quick with thousands of tasks; unlocking and backups no longer pause the app.
+- Daily snapshots keep one copy of each attachment instead of one per snapshot.
+- Sounds now play when a list is deleted or a task recovered.
+- Data from 2.0.0 and earlier is not carried over.
+
 ## 2.0.0 Simpler
 - New screens: a floating bar for Today, Plan, Add, Lists and Search.
 - One way to add a task; the quick and guided forms are gone.

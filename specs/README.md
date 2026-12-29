@@ -1,8 +1,7 @@
 # Specs
 
-- `00-product.md` research and feature set
-- `01-design-system.md` principles, tokens, screen inventory
-- `02-architecture.md` choices and dependencies
-- `features/` numbered criteria, one file per phase; `[-]` was removed. `simple.md` describes the current app
+- `00-product.md` the original research and feature set, kept for reference. The app is deliberately much smaller.
+- `01-design-system.md` principles, colour and screens
+- `02-architecture.md` points to the architecture document
+- `features/` numbered criteria, one file per area. Together they describe the app
 - `decisions/` choices and open questions
-- `design/` screen boards. Reference mock-ups with sample data; where a board and a spec differ, the spec wins.
