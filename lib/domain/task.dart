@@ -44,6 +44,9 @@ class Task {
   DateTime? get planned => parseDay(doc['planned']);
   DateTime? get deadline => parseDay(doc['deadline']);
 
+  /// The day the task belongs to.
+  DateTime? get when => planned ?? deadline;
+
   /// Minute of the day on the planned date.
   int? get at => doc['at'] as int?;
 

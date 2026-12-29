@@ -7,11 +7,14 @@ import '../app/deps.dart';
 import '../data/backup.dart';
 import '../data/transfer.dart';
 import '../data/vault.dart';
+import '../design/theme.dart';
+import '../domain/day.dart';
 import '../ui/common.dart';
+import '../ui/kit.dart';
 
 /// Backup, export, import and delete.
-class DataScreen extends StatelessWidget {
-  const DataScreen({super.key, required this.deps});
+class BackupScreen extends StatelessWidget {
+  const BackupScreen({super.key, required this.deps});
 
   final Deps deps;
 
@@ -97,69 +100,120 @@ class DataScreen extends StatelessWidget {
     await push(context, ImportPreview(deps: deps, drafts: drafts));
   }
 
-  @override
-  Widget build(BuildContext context) => Screen(
-    title: 'Your data',
-    children: [
-      const Text('Everything stays on this phone until you save a file.'),
-      const Section('Backup'),
-      Link('Save encrypted backup', onTap: () => _backup(context)),
-      Link(
-        'Restore from backup',
-        subtitle: 'Replaces what is here',
-        onTap: () => _restore(context),
-      ),
-      if (deps.snapshots case final snapshots?) ...[
-        Link(
-          'Daily snapshots',
-          subtitle: 'The last seven days, kept on this phone only',
-          onTap: () => push(context, SnapshotList(snapshots: snapshots)),
-        ),
+  Future<void> _export(BuildContext context) async {
+    final format = await openSheet<Format>(
+      context,
+      'Export, not encrypted',
+      (sheet) => [
+        for (final f in Format.values)
+          Option(
+            f.label,
+            icon: Icons.download_outlined,
+            onTap: () => Navigator.pop(sheet, f),
+          ),
       ],
-      const Section('Export'),
-      for (final f in Format.values)
-        Link(
-          f.label,
-          subtitle: 'Not encrypted',
-          onTap: () async {
-            final saved = await fileAction(
-              context,
-              () => deps.device.saveFile(
-                f.file,
-                utf8.encode(exportAs(deps.planner, f)),
+    );
+    if (format == null || !context.mounted) return;
+    final saved = await fileAction(
+      context,
+      () => deps.device.saveFile(
+        format.file,
+        utf8.encode(exportAs(deps.planner, format)),
+      ),
+    );
+    if (context.mounted && saved == true) say(context, 'Saved ${format.file}');
+  }
+
+  Future<void> _delete(BuildContext context) async {
+    final word = await askText(context, 'Type DELETE to erase all data');
+    if (word == null || !context.mounted) return;
+    if (word.toUpperCase() != 'DELETE') {
+      say(context, 'Nothing was deleted.');
+      return;
+    }
+    deps.store.replaceAll({});
+    await deps.snapshots?.clear();
+    await deps.device.setSecure(false);
+    if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+  }
+
+  @override
+  Widget build(BuildContext context) => Watch(deps, (context) {
+    final text = Theme.of(context).textTheme;
+    final tone = Tone.of(context);
+    final last = int.tryParse(deps.store.setting('lastBackup') ?? '');
+    return TPage(
+      title: 'Backup',
+      sub: 'Your tasks live only on this phone',
+      children: [
+        TCard(
+          hero: true,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                last == null
+                    ? 'No backup yet'
+                    : 'Last backup: ${shortDay(dayOf(DateTime.fromMillisecondsSinceEpoch(last)), deps.planner.day)}',
+                style: text.titleLarge!.copyWith(color: tone.onHero),
               ),
-            );
-            if (context.mounted && saved == true) {
-              say(context, 'Saved ${f.file}');
-            }
-          },
+              const SizedBox(height: 6),
+              Text(
+                'A backup is one locked file you keep anywhere you like.',
+                style: text.bodyMedium!.copyWith(color: tone.heroMuted),
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                key: const Key('back-up'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: tone.onHero,
+                  foregroundColor: tone.hero,
+                ),
+                onPressed: () => _backup(context),
+                icon: const Icon(Icons.download_outlined),
+                label: const Text('Back up now'),
+              ),
+            ],
+          ),
         ),
-      const Section('Import'),
-      Link(
-        'Import tasks',
-        subtitle: 'Todoist, TickTick, Microsoft To Do, ICS or a plain list',
-        onTap: () => _import(context),
-      ),
-      const Section('Delete'),
-      Link(
-        'Delete everything',
-        onTap: () async {
-          final word = await askText(context, 'Type DELETE to erase all data');
-          if (word == null || !context.mounted) return;
-          if (word.toUpperCase() != 'DELETE') {
-            say(context, 'Nothing was deleted.');
-            return;
-          }
-          deps.store.replaceAll({});
-          await deps.snapshots?.clear();
-          await deps.device.setSecure(false);
-          if (context.mounted) {
-            Navigator.of(context).popUntil((r) => r.isFirst);
-          }
-        },
-      ),
-    ],
-  );
+        Group([
+          Line(
+            'Restore a backup',
+            icon: Icons.upload_outlined,
+            hint: 'Replaces what is here',
+            onTap: () => _restore(context),
+          ),
+          if (deps.snapshots case final snapshots?)
+            Line(
+              'Daily snapshots',
+              icon: Icons.history,
+              hint: 'The last seven days, on this phone',
+              onTap: () => push(context, SnapshotList(snapshots: snapshots)),
+            ),
+          Line(
+            'Import tasks',
+            icon: Icons.playlist_add,
+            hint: 'Todoist, TickTick, Microsoft To Do, ICS or a list',
+            onTap: () => _import(context),
+          ),
+          Line(
+            'Export as a file',
+            icon: Icons.table_chart_outlined,
+            onTap: () => _export(context),
+          ),
+        ]),
+        const Heading('Careful'),
+        Group([
+          Line(
+            'Delete everything',
+            icon: Icons.delete_forever_outlined,
+            onTap: () => _delete(context),
+          ),
+        ]),
+      ],
+    );
+  });
 }
 
 class ImportPreview extends StatelessWidget {
@@ -169,7 +223,7 @@ class ImportPreview extends StatelessWidget {
   final List<Draft> drafts;
 
   @override
-  Widget build(BuildContext context) => Screen(
+  Widget build(BuildContext context) => TPage(
     title: 'Import ${drafts.length} tasks',
     footer: FilledButton(
       onPressed: () {
@@ -180,13 +234,15 @@ class ImportPreview extends StatelessWidget {
       child: const Text('Import'),
     ),
     children: [
-      for (final d in drafts.take(100))
-        ListTile(
-          contentPadding: EdgeInsets.only(left: d.child ? 24 : 0),
-          title: Text(d.title),
-          subtitle: Text(d.list.isEmpty ? 'Inbox' : d.list),
-        ),
-      if (drafts.length > 100) Empty('and ${drafts.length - 100} more'),
+      Group([
+        for (final d in drafts.take(100))
+          ListTile(
+            contentPadding: EdgeInsets.only(left: d.child ? 32 : 16, right: 16),
+            title: Text(d.title),
+            subtitle: Text(d.list.isEmpty ? 'Inbox' : d.list),
+          ),
+      ]),
+      if (drafts.length > 100) Blank('and ${drafts.length - 100} more'),
     ],
   );
 }
@@ -197,39 +253,43 @@ class SnapshotList extends StatelessWidget {
   final Snapshots snapshots;
 
   @override
-  Widget build(BuildContext context) => Screen(
+  Widget build(BuildContext context) => TPage(
     title: 'Daily snapshots',
+    sub: 'Restoring replaces what is here',
     children: [
-      const Text(
-        'Restoring replaces what is here with that day. Uninstalling Tiko '
-        'removes snapshots, so also save a backup.',
-      ),
       FutureBuilder<List<String>>(
         future: snapshots.list(),
         builder: (context, found) => Column(
           children: [
-            if (found.data?.isEmpty ?? false) const Empty('None yet.'),
+            if (found.data?.isEmpty ?? false) const Blank('None yet.'),
             for (final name in found.data ?? const <String>[])
-              Link(
-                name == Snapshots.beforeRestore
-                    ? 'Before the last restore'
-                    : name.replaceAll(RegExp(r'snapshot-|\.tiko'), ''),
-                value: 'Restore',
-                onTap: () async {
-                  if (!await confirm(
-                    context,
-                    'Replace everything with this snapshot?',
-                    body: 'What is here now is kept first.',
-                    yes: 'Replace',
-                  )) {
-                    return;
-                  }
-                  await snapshots.restore(name);
-                  if (context.mounted) say(context, 'Restored');
-                },
+              TCard(
+                padding: EdgeInsets.zero,
+                child: Line(
+                  name == Snapshots.beforeRestore
+                      ? 'Before the last restore'
+                      : name.replaceAll(RegExp(r'snapshot-|\.tiko'), ''),
+                  icon: Icons.history,
+                  value: 'Restore',
+                  onTap: () async {
+                    if (!await confirm(
+                      context,
+                      'Replace everything with this snapshot?',
+                      body: 'What is here now is kept first.',
+                      yes: 'Replace',
+                    )) {
+                      return;
+                    }
+                    await snapshots.restore(name);
+                    if (context.mounted) say(context, 'Restored');
+                  },
+                ),
               ),
           ],
         ),
+      ),
+      const Blank(
+        'Uninstalling Tiko removes snapshots, so also save a backup.',
       ),
     ],
   );

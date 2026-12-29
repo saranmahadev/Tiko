@@ -1,13 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../platform/device.dart';
-import '../app/cues.dart';
 import '../app/deps.dart';
-import '../data/keys.dart';
 import '../domain/day.dart';
-import '../domain/insight.dart';
 import '../domain/task.dart';
+import '../platform/device.dart';
 import '../tasks/task_screen.dart';
+import 'kit.dart';
 
 Future<T?> push<T>(BuildContext context, Widget screen) =>
     Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => screen));
@@ -42,6 +40,10 @@ void undoBar(BuildContext context, Deps deps, String message) {
     );
 }
 
+void say(BuildContext context, String message) => ScaffoldMessenger.of(context)
+  ..removeCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(message)));
+
 /// Asks before something that cannot be taken back.
 Future<bool> confirm(
   BuildContext context,
@@ -68,416 +70,6 @@ Future<bool> confirm(
       ),
     ) ??
     false;
-
-/// Going back asks first when there is something to lose.
-class Guard extends StatelessWidget {
-  const Guard({super.key, required this.dirty, required this.child});
-
-  final bool Function() dirty;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: false,
-    onPopInvokedWithResult: (popped, _) async {
-      if (popped) return;
-      final navigator = Navigator.of(context);
-      if (!dirty() ||
-          await confirm(
-            context,
-            'Discard what you typed?',
-            yes: 'Discard',
-            no: 'Keep editing',
-          )) {
-        navigator.pop();
-      }
-    },
-    child: child,
-  );
-}
-
-/// Ticks a task off and says what happened, including when it comes back.
-void finish(BuildContext context, Deps deps, Task task, bool done) {
-  final planner = deps.planner;
-  planner.complete(task.id, done: done);
-  if (!done) return;
-  var message = 'Done: ${task.title}';
-  final after = planner.task(task.id);
-  final next = after?.planned ?? after?.deadline;
-  if (task.repeat != null && after != null && !after.done && next != null) {
-    message = 'Done. Next: ${shortDay(next, planner.day)}';
-  } else if (deps.store.setting('rewards') == 'yes') {
-    message = rewardFor(planner) ?? message;
-  }
-  undoBar(context, deps, message);
-}
-
-void say(BuildContext context, String message) => ScaffoldMessenger.of(context)
-  ..removeCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(message)));
-
-/// Rebuilds whenever the data changes.
-class Watch extends StatelessWidget {
-  const Watch(this.deps, this.builder, {super.key});
-
-  final Deps deps;
-  final Widget Function(BuildContext) builder;
-
-  @override
-  Widget build(BuildContext context) =>
-      ListenableBuilder(listenable: deps.store, builder: (c, _) => builder(c));
-}
-
-/// A screen with a title and a scrolling column.
-class Screen extends StatelessWidget {
-  const Screen({
-    super.key,
-    required this.title,
-    required this.children,
-    this.actions = const [],
-    this.footer,
-  });
-
-  final String title;
-  final List<Widget> children;
-  final List<Widget> actions;
-  final Widget? footer;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      // Shrinks a long title rather than cutting it off.
-      title: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
-      actions: actions,
-    ),
-    body: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-      children: children,
-    ),
-    bottomNavigationBar: footer == null
-        ? null
-        : SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: footer,
-            ),
-          ),
-  );
-}
-
-class Section extends StatelessWidget {
-  const Section(this.label, {super.key, this.trailing});
-
-  final String label;
-  final String? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall!;
-    return Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(header: true, child: Text(label, style: style)),
-          ),
-          if (trailing != null) Text(trailing!, style: style),
-        ],
-      ),
-    );
-  }
-}
-
-/// Single-choice chips; tapping the chosen one again clears it if [onClear].
-class Choices<T> extends StatelessWidget {
-  const Choices({
-    super.key,
-    required this.options,
-    required this.value,
-    required this.onSelected,
-    this.clearable = false,
-  });
-
-  final Map<T, String> options;
-  final T? value;
-  final ValueChanged<T?> onSelected;
-  final bool clearable;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    children: [
-      for (final MapEntry(key: k, value: label) in options.entries)
-        ChoiceChip(
-          label: Text(label),
-          selected: value == k,
-          onSelected: (on) {
-            Cues.tick(context);
-            if (on) onSelected(k);
-            if (!on && clearable) onSelected(null);
-          },
-        ),
-    ],
-  );
-}
-
-Map<String, String> same(List<String> labels) => {for (final l in labels) l: l};
-
-class Empty extends StatelessWidget {
-  const Empty(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 24),
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.bodySmall,
-    ),
-  );
-}
-
-/// A tinted box.
-class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.onTap, this.dark = false});
-
-  final Widget child;
-  final VoidCallback? onTap;
-  final bool dark;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Material(
-        color: dark ? s.primary : s.surfaceContainerLow,
-        // In the dark theme the fill matches the page, so outline it.
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: s.surfaceContainerLow == s.surface && !dark
-              ? BorderSide(color: s.outlineVariant)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: DefaultTextStyle.merge(
-              style: dark ? TextStyle(color: s.onPrimary) : null,
-              child: SizedBox(width: double.infinity, child: child),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class Link extends StatelessWidget {
-  const Link(
-    this.label, {
-    super.key,
-    required this.onTap,
-    this.value,
-    this.subtitle,
-    this.icon,
-  });
-
-  final String label;
-  final String? value;
-  final String? subtitle;
-  final IconData? icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: icon == null ? null : Icon(icon),
-    title: Text(label),
-    subtitle: subtitle == null ? null : Text(subtitle!),
-    trailing: value == null
-        ? const Icon(Icons.chevron_right)
-        : Text(value!, style: Theme.of(context).textTheme.bodySmall),
-    onTap: onTap,
-  );
-}
-
-/// Priority as bars, never colour alone.
-class PriorityBars extends StatelessWidget {
-  const PriorityBars(this.priority, {super.key});
-
-  final int priority;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    return Semantics(
-      label: 'Priority $priority',
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < 3; i++)
-            Container(
-              width: 3,
-              height: 5 + 3.0 * i,
-              margin: const EdgeInsets.only(left: 2),
-              color: i < 4 - priority ? s.onSurface : s.outlineVariant,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-String taskMeta(Task t, DateTime today, {bool showDay = false}) => [
-  if (showDay && t.planned != null) shortDay(t.planned!, today),
-  if (t.at != null) clockText(t.at!),
-  if (t.deadline != null)
-    t.deadline!.isBefore(today) && !t.done
-        ? 'Late: was due ${shortDay(t.deadline!, today)}'
-        : 'Deadline ${shortDay(t.deadline!, today)}',
-  if (t.estimate != null) minutes(t.estimate!),
-  if (t.repeat != null) t.repeat!.label,
-  if (t.waitingFor.isNotEmpty) 'Waiting: ${t.waitingFor}',
-  ...t.tags.map((x) => '#$x'),
-].join(' · ');
-
-/// One task: tick to finish, tap to open, swipe to plan or snooze.
-class TaskRow extends StatelessWidget {
-  const TaskRow(
-    this.deps,
-    this.task, {
-    super.key,
-    this.showDay = false,
-    this.opens = true,
-  });
-
-  final Deps deps;
-  final Task task;
-  final bool showDay;
-
-  /// False on the task's own screen.
-  final bool opens;
-
-  @override
-  Widget build(BuildContext context) {
-    final planner = deps.planner;
-    final meta = taskMeta(task, planner.day, showDay: showDay);
-    final blocked = !task.closed && !planner.available(task);
-    final right = deps.store.setting('swipe.right') ?? 'today';
-    final left = deps.store.setting('swipe.left') ?? 'tomorrow';
-    return Dismissible(
-      key: ValueKey('row-${task.id}'),
-      background: _Swipe(swipeActions[right]!, Alignment.centerLeft),
-      secondaryBackground: _Swipe(swipeActions[left]!, Alignment.centerRight),
-      confirmDismiss: (direction) async {
-        swipe(
-          context,
-          deps,
-          task,
-          direction == DismissDirection.startToEnd ? right : left,
-        );
-        return false;
-      },
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        horizontalTitleGap: 6,
-        leading: task.event
-            ? const SizedBox(
-                width: 48,
-                child: Icon(Icons.event, semanticLabel: 'Event'),
-              )
-            : Checkbox(
-                key: Key('check-${task.title}'),
-                semanticLabel: 'Done ${task.title}',
-                value: task.done,
-                onChanged: (v) => finish(context, deps, task, v!),
-              ),
-        title: Text(
-          task.title,
-          maxLines: opens ? 3 : null,
-          overflow: opens ? TextOverflow.ellipsis : null,
-          style: task.closed
-              ? TextStyle(
-                  decoration: TextDecoration.lineThrough,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                )
-              : null,
-        ),
-        subtitle: meta.isEmpty ? null : Text(meta),
-        trailing: blocked && task.blockedBy.isNotEmpty
-            ? const Icon(Icons.lock_outline, semanticLabel: 'Blocked')
-            : task.priority > 0
-            ? PriorityBars(task.priority)
-            : null,
-        onTap: opens
-            ? () => push(context, TaskScreen(deps: deps, id: task.id))
-            : null,
-      ),
-    );
-  }
-}
-
-/// What a swipe was set to do.
-void swipe(BuildContext context, Deps deps, Task task, String action) {
-  final planner = deps.planner;
-  DateTime? move;
-  switch (action) {
-    case 'today':
-      move = planner.day;
-    case 'tomorrow':
-      move = addDays(planner.day, 1);
-    case 'snooze':
-      move = addDays(planner.day, 8 - planner.day.weekday);
-    case 'done':
-      finish(context, deps, task, !task.done);
-    case 'delete':
-      planner.delete(task.id);
-      undoBar(context, deps, 'Moved to trash');
-    case 'someday':
-      planner.update(task.id, {'someday': true, 'planned': null}, 'Park');
-      undoBar(context, deps, 'Parked in Someday');
-  }
-  if (move != null) {
-    planner.update(task.id, {
-      'planned': dayKey(move),
-      'loose': null,
-      'someday': null,
-    }, 'Plan');
-    undoBar(context, deps, 'Planned ${shortDay(move, planner.day)}');
-  }
-}
-
-class _Swipe extends StatelessWidget {
-  const _Swipe(this.label, this.alignment);
-
-  final String label;
-  final Alignment alignment;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-    alignment: alignment,
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: Text(label),
-  );
-}
-
-Future<DateTime?> pickDay(
-  BuildContext context,
-  DateTime initial, {
-  DateTime? first,
-}) => showDatePicker(
-  context: context,
-  initialDate: initial,
-  firstDate: first ?? DateTime(initial.year - 2),
-  lastDate: DateTime(initial.year + 10),
-);
 
 /// Asks for one line of text.
 Future<String?> askText(
@@ -520,5 +112,316 @@ Future<T?> fileAction<T>(BuildContext context, Future<T> Function() run) async {
   } on DeviceError catch (e) {
     if (context.mounted) say(context, e.message);
     return null;
+  }
+}
+
+/// Going back asks first when there is something to lose.
+class Guard extends StatelessWidget {
+  const Guard({super.key, required this.dirty, required this.child});
+
+  final bool Function() dirty;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (popped, _) async {
+      if (popped) return;
+      final navigator = Navigator.of(context);
+      if (!dirty() ||
+          await confirm(
+            context,
+            'Discard what you typed?',
+            yes: 'Discard',
+            no: 'Keep editing',
+          )) {
+        navigator.pop();
+      }
+    },
+    child: child,
+  );
+}
+
+/// Rebuilds whenever the data changes.
+class Watch extends StatelessWidget {
+  const Watch(this.deps, this.builder, {super.key});
+
+  final Deps deps;
+  final Widget Function(BuildContext) builder;
+
+  @override
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: deps.store, builder: (c, _) => builder(c));
+}
+
+Future<DateTime?> pickDay(
+  BuildContext context,
+  DateTime initial, {
+  DateTime? first,
+}) => showDatePicker(
+  context: context,
+  initialDate: initial,
+  firstDate: first ?? DateTime(initial.year - 2),
+  lastDate: DateTime(initial.year + 10),
+);
+
+const priorityNames = {0: 'None', 1: 'High', 2: 'Medium', 3: 'Low', 4: 'Low'};
+
+/// Icons a list can carry.
+const listIcons = {
+  'folder': Icons.folder_outlined,
+  'bolt': Icons.bolt_outlined,
+  'flame': Icons.local_fire_department_outlined,
+  'flag': Icons.flag_outlined,
+  'bag': Icons.shopping_bag_outlined,
+  'book': Icons.menu_book_outlined,
+};
+
+/// Finishes or reopens a task and says what happened.
+void finish(BuildContext context, Deps deps, Task task, bool done) {
+  final planner = deps.planner;
+  planner.complete(task.id, done: done);
+  if (!done) return;
+  var message = 'Done: ${task.title}';
+  final after = planner.task(task.id);
+  final next = after?.planned ?? after?.deadline;
+  if (task.repeat != null && after != null && !after.done && next != null) {
+    message = 'Done. Next: ${shortDay(next, planner.day)}';
+  }
+  undoBar(context, deps, message);
+}
+
+/// Sets the day of a task; null means someday.
+void moveTask(BuildContext context, Deps deps, Task task, DateTime? day) {
+  deps.planner.move(task.id, day);
+  undoBar(
+    context,
+    deps,
+    day == null
+        ? 'Moved to Someday'
+        : 'Moved to ${shortDay(day, deps.planner.day).toLowerCase()}',
+  );
+}
+
+void deleteTask(BuildContext context, Deps deps, Task task) {
+  deps.planner.delete(task.id);
+  undoBar(context, deps, 'Moved to trash');
+}
+
+/// What a task card says under its title.
+List<(IconData, String)> taskMeta(
+  Deps deps,
+  Task t, {
+  bool showDay = false,
+  bool showList = true,
+}) {
+  final planner = deps.planner;
+  final today = planner.day;
+  final when = t.when;
+  final late = !t.closed && (t.deadline?.isBefore(today) ?? false);
+  final (done, total) = planner.progress(t.id);
+  final project = showList ? planner.project(t.projectId) : null;
+  return [
+    if (showDay && when != null && !late)
+      (Icons.calendar_today_outlined, shortDay(when, today)),
+    if (late)
+      (Icons.error_outline, 'Late: was due ${shortDay(t.deadline!, today)}'),
+    if (t.at != null) (Icons.schedule, clockText(t.at!)),
+    if (t.reminders.isNotEmpty) (Icons.notifications_none, 'Reminder'),
+    if (t.repeat != null) (Icons.repeat, t.repeat!.label),
+    if (total > 0) (Icons.checklist, '$done of $total'),
+    if (project != null) (Icons.folder_outlined, project.name),
+  ];
+}
+
+class MetaLine extends StatelessWidget {
+  const MetaLine(this.items, {super.key});
+
+  final List<(IconData, String)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall!;
+    return Wrap(
+      spacing: 10,
+      runSpacing: 2,
+      children: [
+        for (final (icon, label) in items)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: style.color),
+              const SizedBox(width: 4),
+              Flexible(child: Text(label, style: style)),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Priority as bars, never colour alone.
+class PriorityBars extends StatelessWidget {
+  const PriorityBars(this.priority, {super.key});
+
+  final int priority;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Semantics(
+      label: '${priorityNames[priority]} priority',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < 3; i++)
+            Container(
+              width: 3,
+              height: 6 + 4.0 * i,
+              margin: const EdgeInsets.only(left: 3),
+              color: i < 4 - priority ? s.onSurface : s.outlineVariant,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One task: tick to finish, tap to open, swipe right to finish and left to
+/// move to tomorrow.
+class TaskCard extends StatelessWidget {
+  const TaskCard(
+    this.deps,
+    this.task, {
+    super.key,
+    this.showDay = false,
+    this.showList = true,
+    this.onLongPress,
+    this.selected,
+    this.onSelect,
+  });
+
+  final Deps deps;
+  final Task task;
+  final bool showDay;
+  final bool showList;
+  final VoidCallback? onLongPress;
+
+  /// Not null while several tasks are being chosen.
+  final bool? selected;
+  final VoidCallback? onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = taskMeta(deps, task, showDay: showDay, showList: showList);
+    final choosing = selected != null;
+    final card = TCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(6, 8, 16, 8),
+      selected: selected ?? false,
+      onTap: choosing
+          ? onSelect
+          : () => push(context, TaskScreen(deps: deps, id: task.id)),
+      onLongPress: onLongPress,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 50),
+        child: Row(
+          children: [
+            Tick(
+              key: Key('check-${task.title}'),
+              done: choosing ? selected! : task.done,
+              square: choosing,
+              label: '${choosing ? 'Select' : 'Done'} ${task.title}',
+              onChanged: choosing
+                  ? (_) => onSelect!()
+                  : (v) => finish(context, deps, task, v),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.title,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                      decoration: task.closed
+                          ? TextDecoration.lineThrough
+                          : null,
+                      color: task.closed
+                          ? Theme.of(context).colorScheme.onSurfaceVariant
+                          : null,
+                    ),
+                  ),
+                  if (meta.isNotEmpty) MetaLine(meta),
+                ],
+              ),
+            ),
+            if (task.priority > 0) ...[
+              const SizedBox(width: 8),
+              PriorityBars(task.priority),
+            ],
+          ],
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: choosing || task.closed
+          ? card
+          : Dismissible(
+              key: ValueKey('row-${task.id}'),
+              background: const _Swipe(
+                Icons.check,
+                'Done',
+                Alignment.centerLeft,
+              ),
+              secondaryBackground: const _Swipe(
+                Icons.arrow_forward,
+                'Tomorrow',
+                Alignment.centerRight,
+              ),
+              confirmDismiss: (direction) async {
+                if (direction == DismissDirection.startToEnd) {
+                  finish(context, deps, task, true);
+                } else {
+                  moveTask(context, deps, task, addDays(deps.planner.day, 1));
+                }
+                return false;
+              },
+              child: card,
+            ),
+    );
+  }
+}
+
+class _Swipe extends StatelessWidget {
+  const _Swipe(this.icon, this.label, this.alignment);
+
+  final IconData icon;
+  final String label;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: s.primary,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      alignment: alignment,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: s.onPrimary, size: 20),
+          const SizedBox(width: 8),
+          Text(label, style: TextStyle(color: s.onPrimary)),
+        ],
+      ),
+    );
   }
 }

@@ -1,17 +1,13 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../capture/add_sheet.dart';
-import '../data/keys.dart';
-import '../dates/upcoming_screen.dart';
-import '../organise/palette.dart';
+import '../design/theme.dart';
+import '../domain/cue.dart';
 import '../organise/search_screen.dart';
+import '../plan/plan_screen.dart';
 import '../tasks/lists_screen.dart';
 import '../tasks/today_screen.dart';
-import '../ui/common.dart';
-import 'more_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.deps});
@@ -23,12 +19,12 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  static const _tabs = {
-    'Today': Icons.wb_sunny_outlined,
-    'Plan': Icons.calendar_month_outlined,
-    'Lists': Icons.list_alt,
-    'More': Icons.more_horiz,
-  };
+  static const _tabs = [
+    ('Today', Icons.wb_sunny_outlined),
+    ('Plan', Icons.calendar_today_outlined),
+    ('Lists', Icons.format_list_bulleted),
+    ('Search', Icons.search),
+  ];
   int _tab = 0;
   late final AppLifecycleListener _lifecycle;
 
@@ -64,73 +60,100 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  /// Added from Today, a task is planned for today; shared text is not.
+  /// Added from Today, a task is for today; shared text is not.
   void _add([String? text]) => showAddSheet(
     context,
     widget.deps,
     initial: text,
-    today: _tab == 0 && text == null,
+    day: _tab == 0 && text == null ? widget.deps.planner.day : null,
   );
 
   @override
   Widget build(BuildContext context) {
-    final names = _tabs.keys.toList();
-    void act(String action) {
-      switch (action) {
-        case 'add':
-          _add();
-        case 'search':
-          push(context, SearchScreen(deps: widget.deps));
-        default:
-          setState(
-            () => _tab = ['today', 'plan', 'lists', 'more'].indexOf(action),
-          );
-      }
-    }
+    final tone = Tone.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
-            push(context, Palette(deps: widget.deps)),
-        for (final MapEntry(key: action, value: (_, fallback))
-            in shortcutActions.entries)
-          CharacterActivator(
-            widget.deps.store.setting('key.$action') ?? fallback,
-          ): () =>
-              act(action),
-      },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          body: KeyedSubtree(
-            key: Key('screen-${names[_tab]}'),
-            child: switch (_tab) {
-              0 => TodayScreen(deps: widget.deps),
-              1 => UpcomingScreen(deps: widget.deps),
-              2 => ListsScreen(deps: widget.deps),
-              _ => MoreScreen(deps: widget.deps),
-            },
-          ),
-          floatingActionButton: FloatingActionButton(
-            key: const Key('add'),
-            tooltip: 'Add a task',
-            onPressed: _add,
-            child: const Icon(Icons.add),
-          ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (i) {
+    Widget tab(int i) {
+      final (name, icon) = _tabs[i];
+      final on = _tab == i;
+      final color = on ? tone.onHero : tone.heroMuted;
+      return Expanded(
+        child: Semantics(
+          selected: on,
+          button: true,
+          child: InkResponse(
+            key: Key('tab-$name'),
+            onTap: () {
               widget.deps.cues.play(Cue.tap);
               setState(() => _tab = i);
             },
-            destinations: [
-              for (final MapEntry(key: name, value: icon) in _tabs.entries)
-                NavigationDestination(
-                  key: Key('tab-$name'),
-                  icon: Icon(icon),
-                  label: name,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: color, size: 23),
+                const SizedBox(height: 2),
+                // The bar has a fixed height, so large text shrinks to fit.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    name,
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                      color: color,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-            ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      extendBody: false,
+      body: KeyedSubtree(
+        key: Key('screen-${_tabs[_tab].$1}'),
+        child: switch (_tab) {
+          0 => TodayScreen(deps: widget.deps),
+          1 => PlanScreen(deps: widget.deps),
+          2 => ListsScreen(deps: widget.deps),
+          _ => SearchScreen(deps: widget.deps),
+        },
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          height: 70,
+          decoration: BoxDecoration(
+            color: tone.nav,
+            borderRadius: BorderRadius.circular(36),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Row(
+              children: [
+                tab(0),
+                tab(1),
+                IconButton(
+                  key: const Key('add'),
+                  tooltip: 'Add a task',
+                  onPressed: _add,
+                  icon: const Icon(Icons.add, size: 30),
+                  style: IconButton.styleFrom(
+                    backgroundColor: tone.onHero,
+                    foregroundColor: scheme.brightness == Brightness.light
+                        ? scheme.onSurface
+                        : scheme.surface,
+                    minimumSize: const Size(56, 56),
+                  ),
+                ),
+                tab(2),
+                tab(3),
+              ],
+            ),
           ),
         ),
       ),

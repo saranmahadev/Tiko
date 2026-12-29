@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
-import '../organise/library_screens.dart';
+import '../design/theme.dart';
 import '../ui/common.dart';
-import 'all_tasks.dart';
-import 'inbox_screen.dart';
-import 'project_screen.dart';
+import '../ui/kit.dart';
+import 'list_screen.dart';
 
 class ListsScreen extends StatelessWidget {
   const ListsScreen({super.key, required this.deps});
@@ -15,62 +14,173 @@ class ListsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Watch(deps, (context) {
     final planner = deps.planner;
-    final projects = planner
-        .projects()
-        .where(
-          (p) =>
-              planner.space.isEmpty ||
-              p.space.isEmpty ||
-              p.space == planner.space,
-        )
-        .toList();
-    final areas = {for (final p in projects) p.area};
-    return Screen(
+    final projects = [...planner.projects(), ...planner.archived()];
+    int open(String id) => planner.inProject(id).where((t) => !t.closed).length;
+
+    Widget row(
+      IconData icon,
+      String name,
+      int? count,
+      Widget Function() to, {
+      bool hero = false,
+    }) {
+      final tone = Tone.of(context);
+      final text = Theme.of(context).textTheme;
+      final color = hero ? tone.onHero : null;
+      return TCard(
+        hero: hero,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        onTap: () => push(context, to()),
+        child: Row(
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                name,
+                style: text.titleMedium!.copyWith(color: color),
+              ),
+            ),
+            if (count != null)
+              Text('$count', style: text.labelLarge!.copyWith(color: color)),
+            Icon(Icons.chevron_right, color: color),
+          ],
+        ),
+      );
+    }
+
+    return TPage(
       title: 'Lists',
       actions: [
-        IconButton(
-          tooltip: 'New project',
-          icon: const Icon(Icons.add),
-          onPressed: () async {
-            final name = await askText(context, 'Project name');
-            if (name == null || name.isEmpty || !context.mounted) return;
-            final area = await askText(
-              context,
-              'Area, such as Work or Home',
-              initial: 'Personal',
-            );
-            if (area == null) return;
-            planner.addProject(name, area: area.isEmpty ? 'Personal' : area);
-          },
-        ),
+        RoundButton(Icons.add, 'New list', onTap: () => newList(context, deps)),
       ],
       children: [
-        Link(
+        row(
+          Icons.inbox_outlined,
           'Inbox',
-          icon: Icons.inbox_outlined,
-          value: '${planner.inbox().length}',
-          onTap: () => push(context, InboxScreen(deps: deps)),
+          planner.inbox().length,
+          () => ListScreen(deps: deps, kind: ListKind.inbox),
+          hero: true,
         ),
-        Link(
-          'All tasks',
-          icon: Icons.view_list_outlined,
-          onTap: () => push(context, AllTasks(deps: deps)),
+        const Heading('My lists'),
+        for (final p in projects)
+          row(
+            listIcons[p.doc['icon']] ?? Icons.folder_outlined,
+            p.name,
+            open(p.id),
+            () => ListScreen(deps: deps, id: p.id),
+          ),
+        if (projects.isEmpty)
+          Blank('Make your first list', onTap: () => newList(context, deps)),
+        const Heading('Other'),
+        row(
+          Icons.hourglass_empty,
+          'Someday',
+          planner.someday().length,
+          () => ListScreen(deps: deps, kind: ListKind.someday),
         ),
-        for (final area in areas) ...[
-          Section(area),
-          for (final p in projects.where((p) => p.area == area))
-            Link(
-              p.name,
-              icon: Icons.list,
-              value:
-                  '${planner.inProject(p.id).where((t) => !t.closed).length}',
-              subtitle: p.sequential ? 'One step at a time' : null,
-              onTap: () => push(context, ProjectScreen(deps: deps, id: p.id)),
-            ),
-        ],
-        const Section('More lists'),
-        ...libraryLinks(context, deps),
+        row(
+          Icons.task_alt,
+          'Completed',
+          planner.tasks().where((t) => t.done && t.parentId == null).length,
+          () => CompletedScreen(deps: deps),
+        ),
+        row(
+          Icons.delete_outline,
+          'Trash',
+          planner.trash().length,
+          () => TrashScreen(deps: deps),
+        ),
       ],
     );
   });
+}
+
+/// Name and icon, in one sheet.
+Future<void> newList(BuildContext context, Deps deps) async {
+  final made = await openSheet<(String, String)>(
+    context,
+    'New list',
+    (sheet) => [const _NewList()],
+  );
+  if (made == null) return;
+  deps.planner.addProject(made.$1, fields: {'icon': made.$2});
+}
+
+class _NewList extends StatefulWidget {
+  const _NewList();
+
+  @override
+  State<_NewList> createState() => _NewListState();
+}
+
+class _NewListState extends State<_NewList> {
+  final _name = TextEditingController();
+  String _icon = 'folder';
+  bool _missing = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _make() {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _missing = true);
+      return;
+    }
+    Navigator.pop(context, (name, _icon));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const Key('list-name'),
+          controller: _name,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          onChanged: (_) => setState(() => _missing = false),
+          onSubmitted: (_) => _make(),
+          decoration: InputDecoration(
+            labelText: 'Name',
+            errorText: _missing ? 'Give the list a name' : null,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            for (final MapEntry(key: id, value: icon) in listIcons.entries)
+              IconButton(
+                key: Key('icon-$id'),
+                tooltip: '$id icon',
+                isSelected: _icon == id,
+                onPressed: () => setState(() => _icon = id),
+                icon: Icon(icon),
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  backgroundColor: _icon == id
+                      ? s.primary
+                      : Tone.of(context).card,
+                  foregroundColor: _icon == id ? s.onPrimary : s.onSurface,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          key: const Key('create-list'),
+          onPressed: _make,
+          icon: const Icon(Icons.check),
+          label: const Text('Create list'),
+        ),
+      ],
+    );
+  }
 }

@@ -37,10 +37,7 @@ class Cues {
     if (cue == null) return;
     if (label == 'Complete task') {
       final planner = deps.planner;
-      final left = [
-        ...planner.today(evening: false),
-        ...planner.today(evening: true),
-      ];
+      final left = planner.today();
       if (left.every((t) => t.event) &&
           planner.doneOn(planner.day).isNotEmpty) {
         cue = Cue.allDone;

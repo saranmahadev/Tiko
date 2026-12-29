@@ -2,6 +2,15 @@
 
 Each roadmap phase is a release. Built on 28 December 2026; none has been tried on a phone yet.
 
+## 2.0.0 Simpler
+- New screens: a floating bar for Today, Plan, Add, Lists and Search.
+- One way to add a task; the quick and guided forms are gone.
+- One screen to see and change a task.
+- Plan is one week list with a month view; Plan my day and Catch up are single screens.
+- A welcome screen with moving rows of features.
+- A layered dark theme and a number pad for the PIN.
+- Removed: focus, habits, routines, journal, insights, goals, reviews, board, matrix, timeline, table, time blocking, events, countdowns, templates, saved views, custom fields, sections, milestones, tags, estimates, spaces, command palette, bulk add, rewards, keyboard shortcuts, custom swipes, compact lists, week start and snooze options. Their data stays in the database and in backups.
+
 ## 1.0.0 First stable release
 From a walkthrough as a first-time user.
 - A task added from Today now shows on Today, and every "Added" message says where it went.

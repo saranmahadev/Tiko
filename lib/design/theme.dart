@@ -7,6 +7,38 @@ abstract final class TikoColors {
   static const lightGray = Color(0xFFEAEAEA);
   static const softWhite = Color(0xFFF7F7F7);
   static const pureWhite = Color(0xFFFFFFFF);
+
+  // Dark surfaces, from the page up.
+  static const night = Color(0xFF0C0C0C);
+  static const dusk = Color(0xFF181818);
+  static const raised = Color(0xFF242424);
+  static const edge = Color(0xFF2E2E2E);
+  static const haze = Color(0xFFABABAB);
+  static const track = Color(0xFF3D3D3D);
+}
+
+/// The surfaces the screens are built from.
+class Tone extends ThemeExtension<Tone> {
+  const Tone({
+    required this.card,
+    required this.hero,
+    required this.onHero,
+    required this.heroMuted,
+    required this.heroTrack,
+    required this.nav,
+    required this.line,
+    required this.shadow,
+  });
+
+  final Color card, hero, onHero, heroMuted, heroTrack, nav, line, shadow;
+
+  static Tone of(BuildContext context) => Theme.of(context).extension<Tone>()!;
+
+  @override
+  Tone copyWith() => this;
+
+  @override
+  Tone lerp(Tone? other, double t) => t < 0.5 ? this : other ?? this;
 }
 
 abstract final class TikoRadius {
@@ -17,20 +49,29 @@ abstract final class TikoRadius {
 ThemeData tikoTheme(
   Brightness brightness, {
   bool highContrast = false,
-  bool compact = false,
   bool still = false,
   String font = 'Manrope',
 }) {
   final dark = brightness == Brightness.dark;
   final fg = dark ? TikoColors.pureWhite : TikoColors.inkBlack;
-  final bg = dark ? TikoColors.inkBlack : TikoColors.pureWhite;
+  final bg = dark ? TikoColors.night : TikoColors.softWhite;
   final muted = highContrast
       ? fg
-      : (dark ? TikoColors.mediumGray : TikoColors.slateGray);
-  final divider = dark || highContrast
+      : (dark ? TikoColors.haze : TikoColors.slateGray);
+  final divider = highContrast
       ? TikoColors.slateGray
-      : TikoColors.lightGray;
-  final card = dark ? TikoColors.inkBlack : TikoColors.softWhite;
+      : (dark ? TikoColors.edge : TikoColors.lightGray);
+  final card = dark ? TikoColors.dusk : TikoColors.pureWhite;
+  final tone = Tone(
+    card: card,
+    hero: dark ? TikoColors.raised : TikoColors.inkBlack,
+    onHero: TikoColors.pureWhite,
+    heroMuted: dark ? TikoColors.haze : TikoColors.mediumGray,
+    heroTrack: TikoColors.track,
+    nav: dark ? TikoColors.raised : TikoColors.inkBlack,
+    line: divider,
+    shadow: TikoColors.inkBlack.withValues(alpha: dark ? 0 : 0.06),
+  );
   final edge = highContrast ? TikoColors.slateGray : TikoColors.mediumGray;
 
   final scheme = ColorScheme(
@@ -72,12 +113,14 @@ ThemeData tikoTheme(
 
   return ThemeData(
     useMaterial3: true,
+    // Phone sizing everywhere, so controls keep 48 dp targets.
+    visualDensity: VisualDensity.standard,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
     colorScheme: scheme,
+    extensions: [tone],
     scaffoldBackgroundColor: bg,
     fontFamily: font,
     dividerColor: divider,
-    visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
-    materialTapTargetSize: MaterialTapTargetSize.padded,
     splashFactory: NoSplash.splashFactory,
     pageTransitionsTheme: still
         ? const PageTransitionsTheme(

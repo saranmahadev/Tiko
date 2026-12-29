@@ -1,16 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../focus/focus_screen.dart';
-import '../own/data_screen.dart';
 import '../app/deps.dart';
-import '../dates/fresh_start.dart';
-import '../domain/capacity.dart';
+import '../design/theme.dart';
 import '../domain/day.dart';
-import '../organise/palette.dart';
-import '../ui/reorderable.dart';
-import '../plan/morning_plan.dart';
+import '../own/data_screen.dart';
+import '../plan/catch_up.dart';
+import '../settings/settings_screen.dart';
 import '../ui/common.dart';
-import 'inbox_screen.dart';
+import '../ui/kit.dart';
 
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key, required this.deps});
@@ -29,7 +26,7 @@ class TodayScreen extends StatelessWidget {
     bool old(String key) =>
         now - (int.tryParse(store.setting(key) ?? '') ?? 0) > month;
     Widget offer(String id, String text, VoidCallback yes, VoidCallback no) =>
-        Panel(
+        TCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -69,7 +66,7 @@ class TodayScreen extends StatelessWidget {
         offer(
           'backup',
           'Your tasks are only on this phone. Save a backup?',
-          () => push(context, DataScreen(deps: deps)),
+          () => push(context, BackupScreen(deps: deps)),
           () => store.setSetting('backupAsked', '$now'),
         ),
       ];
@@ -81,110 +78,76 @@ class TodayScreen extends StatelessWidget {
   Widget build(BuildContext context) => Watch(deps, (context) {
     final planner = deps.planner;
     final day = planner.day;
-    final now = planner.today(evening: false);
-    final evening = planner.today(evening: true);
-    final done = planner.doneOn(day);
-    final need = plannedMinutes([
-      ...now,
-      ...evening,
-    ], factor: planner.factors());
-    final free = planner.freeMinutes;
-    final shown = {...now, ...evening}.map((t) => t.id).toSet();
-    final earlier = [
-      for (final t in planner.slipped())
-        if (!shown.contains(t.id)) t,
-    ];
-    final inbox = planner.inbox().length;
-    return Screen(
+    final todo = planner.today();
+    final done = planner.doneOn(day).where((t) => t.parentId == null).toList();
+    final overdue = planner.overdue();
+    final total = todo.length + done.length;
+    final text = Theme.of(context).textTheme;
+    final tone = Tone.of(context);
+    final allDone = todo.isEmpty && done.isNotEmpty;
+    return TPage(
       title: 'Today',
+      sub:
+          '${weekdayNames[day.weekday - 1]}, ${day.day} '
+          '${monthNames[day.month - 1]}',
       actions: [
-        IconButton(
-          key: const Key('palette'),
-          tooltip: 'Jump to an action or task',
-          icon: const Icon(Icons.search),
-          onPressed: () => push(context, Palette(deps: deps)),
+        RoundButton(
+          Icons.settings_outlined,
+          'Settings',
+          onTap: () => push(context, SettingsScreen(deps: deps)),
         ),
       ],
       children: [
-        if (planner.spaces() case final spaces when spaces.isNotEmpty)
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final space in ['', ...spaces])
-                ChoiceChip(
-                  key: Key('space-$space'),
-                  label: Text(space.isEmpty ? 'Everything' : space),
-                  selected: planner.space == space,
-                  onSelected: (_) => deps.store.setSetting('space', space),
+        if (total > 0)
+          TCard(
+            hero: true,
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  allDone
+                      ? 'All done for today'
+                      : '${done.length} of $total done',
+                  style: text.titleLarge!.copyWith(color: tone.onHero),
                 ),
-            ],
-          ),
-        Text(
-          '${weekdayNames[day.weekday - 1]} ${day.day} ${monthNames[day.month - 1]}',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        if (need > free)
-          Panel(
-            dark: true,
-            onTap: () => push(context, MorningPlan(deps: deps)),
-            child: Text(
-              'Over by ${minutes(need - free)}: ${minutes(need)} planned, '
-              '${minutes(free)} free',
+                const SizedBox(height: 12),
+                Bar(done.length / total, hero: true),
+              ],
             ),
           ),
-        if ((deps.store.setting('focus') ?? '').isNotEmpty)
-          Panel(
-            onTap: () => push(
-              context,
-              FocusScreen(
-                deps: deps,
-                taskId: deps.store.setting('focus')!.split('|').first,
-              ),
+        if (overdue.isNotEmpty)
+          TCard(
+            key: const Key('catch-up'),
+            onTap: () => push(context, CatchUp(deps: deps)),
+            child: Row(
+              children: [
+                const Icon(Icons.history),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${overdue.length} overdue',
+                        style: text.titleMedium,
+                      ),
+                      Text('Move or finish them', style: text.bodySmall),
+                    ],
+                  ),
+                ),
+                if (MediaQuery.textScalerOf(context).scale(10) <= 13)
+                  Text('Catch up', style: text.labelLarge),
+                const Icon(Icons.chevron_right),
+              ],
             ),
-            child: const Text('A focus timer is running'),
           ),
-        if (earlier.isNotEmpty) ...[
-          Panel(
-            key: const Key('fresh-start'),
-            onTap: () => push(context, FreshStart(deps: deps)),
-            child: Text(
-              '${earlier.length} unfinished from before. Sort them out',
-            ),
-          ),
-          const Section('From earlier'),
-          for (final t in earlier.take(10)) TaskRow(deps, t, showDay: true),
-          TextButton(
-            key: const Key('all-today'),
-            onPressed: () {
-              deps.store.change('Fresh Start', () {
-                for (final t in earlier) {
-                  planner.update(t.id, {'planned': dayKey(day), 'loose': null});
-                }
-              });
-              undoBar(context, deps, 'Moved to today');
-            },
-            child: const Text('Move all to today'),
-          ),
-        ],
-        if (now.isEmpty && evening.isEmpty && earlier.isEmpty) ...[
-          Empty(
-            done.isNotEmpty
-                ? 'All done for today.'
-                : 'Nothing planned yet. Tap + to add a task.',
-          ),
-          if (inbox > 0)
-            TextButton(
-              onPressed: () => push(context, InboxScreen(deps: deps)),
-              child: Text('$inbox in your Inbox'),
-            ),
-        ],
-        if (now.isNotEmpty) Section('Now', trailing: '${now.length}'),
-        TaskReorder(deps, now),
-        if (evening.isNotEmpty)
-          Section('This evening', trailing: '${evening.length}'),
-        TaskReorder(deps, evening),
-        if (done.isNotEmpty) Section('Done', trailing: '${done.length}'),
-        for (final t in done) TaskRow(deps, t),
+        if (todo.isNotEmpty) Heading('To do', trailing: '${todo.length}'),
+        for (final t in todo) TaskCard(deps, t),
+        if (todo.isEmpty && done.isEmpty)
+          const Blank('Nothing planned yet. Tap + to add a task.'),
+        if (done.isNotEmpty) Heading('Finished', trailing: '${done.length}'),
+        for (final t in done) TaskCard(deps, t),
         ..._offers(context),
       ],
     );

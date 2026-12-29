@@ -1,4 +1,3 @@
-import '../platform/device.dart';
 import '../domain/reminders.dart';
 import 'deps.dart';
 
@@ -15,22 +14,6 @@ class PhoneSync {
   final Deps deps;
   String? _sent;
 
-  /// So a focus session rings even away from its screen.
-  Notice? _focusEnd(bool locked) {
-    final parts = deps.store.setting('focus')?.split('|');
-    if (parts == null || parts.length != 3 || parts[2] == '0') return null;
-    final at = DateTime.fromMillisecondsSinceEpoch(
-      int.parse(parts[1]) + int.parse(parts[2]) * 60000,
-    );
-    if (!at.isAfter(deps.store.clock())) return null;
-    return Notice(
-      0x20000001,
-      at,
-      'Focus finished',
-      locked ? '' : deps.planner.task(parts[0])?.title ?? '',
-    );
-  }
-
   Future<void> run() async {
     final store = deps.store;
     final planner = deps.planner;
@@ -45,17 +28,10 @@ class PhoneSync {
       ),
       if (store.setting('digest') == 'yes')
         ...digests(planner.tasks(), store.clock()),
-      ?_focusEnd(locked),
     ];
     final lines = locked
         ? <String>[]
-        : [
-            for (final t in [
-              ...planner.today(evening: false),
-              ...planner.today(evening: true),
-            ].take(5))
-              t.title,
-          ];
+        : [for (final t in planner.today().take(5)) t.title];
     final state = [
       for (final n in next) '${n.id}${n.at}${n.title}${n.body}',
       ...lines,

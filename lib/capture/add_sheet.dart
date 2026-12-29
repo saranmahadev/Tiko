@@ -1,46 +1,50 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/life.dart';
 import '../app/deps.dart';
 import '../domain/day.dart';
-import '../domain/insight.dart';
-import '../domain/repeat.dart';
 import '../ui/common.dart';
-import 'bulk_add.dart';
+import '../ui/kit.dart';
+import '../ui/pickers.dart';
 
-Future<void> showAddSheet(
+/// The one way to add: type it, then tap anything else worth saying.
+void showAddSheet(
   BuildContext context,
   Deps deps, {
   String? initial,
-  bool today = false,
+  DateTime? day,
+  String? projectId,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  // Dragging would close it without asking about typed text.
+  // Going through maybePop lets the sheet ask before discarding text.
   enableDrag: false,
   builder: (context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: AddSheet(deps: deps, initial: initial, today: today),
+    child: AddSheet(
+      deps: deps,
+      initial: initial,
+      day: day,
+      projectId: projectId,
+    ),
   ),
 );
 
-enum _Slot { when, duration, project, priority }
-
-/// The guided sentence and the quick forms.
 class AddSheet extends StatefulWidget {
   const AddSheet({
     super.key,
     required this.deps,
     this.initial,
-    this.today = false,
+    this.day,
+    this.projectId,
   });
 
   final Deps deps;
   final String? initial;
 
-  /// Opened from Today, so the new task is planned for today.
-  final bool today;
+  /// Set when the screen underneath is about one day or one list.
+  final DateTime? day;
+  final String? projectId;
 
   @override
   State<AddSheet> createState() => _AddSheetState();
@@ -48,100 +52,29 @@ class AddSheet extends StatefulWidget {
 
 class _AddSheetState extends State<AddSheet> {
   late final _title = TextEditingController(text: widget.initial);
-  final _amount = TextEditingController();
-  bool _form = false;
-  var _slot = _Slot.when;
-  late String? _when = widget.today ? 'Today' : null;
-
-  /// The chosen reminder; null until the person picks.
-  String? _remind;
+  late DateTime? _day = widget.day;
+  late String? _list = widget.projectId;
+  int? _remind;
+  int _priority = 0;
   bool _missing = false;
-  DateTime? _picked;
-  int? _duration;
-  String? _projectId;
-  bool _projectChosen = false;
-  int? _priority;
-  String _kind = 'Task';
-  String _repeat = 'Never';
-  List<String>? _tags;
-
-  static const _whens = [
-    'Today', 'Tonight', 'Tomorrow', 'Weekend', 'Next week', 'Pick date', //
-  ];
-  static const _durations = {
-    5: '5 min',
-    15: '15 min',
-    30: '30 min',
-    60: '1 hour',
-    120: '2 hours',
-  };
-  static const _priorities = {
-    1: 'Urgent',
-    2: 'Important',
-    3: 'Normal',
-    4: 'Whenever',
-  };
 
   Deps get deps => widget.deps;
   DateTime get today => deps.planner.day;
 
-  DateTime? get _date => switch (_when) {
-    'Today' || 'Tonight' => today,
-    'Tomorrow' => addDays(today, 1),
-    'Weekend' => addDays(today, (6 - today.weekday) % 7),
-    'Next week' => addDays(today, 8 - today.weekday),
-    'Pick date' => _picked,
-    _ => null,
-  };
-
   @override
   void dispose() {
     _title.dispose();
-    _amount.dispose();
     super.dispose();
   }
 
-  Future<void> _chooseWhen(String? w) async {
-    if (w == 'Pick date') {
-      _picked = await pickDay(context, today, first: today);
-      if (_picked == null || !mounted) return;
-    }
-    setState(() {
-      _when = w;
-      if (w != null) _slot = _Slot.duration;
-    });
-  }
+  /// The day a reminder needs, today when none was chosen.
+  DateTime get _remindDay => _day ?? today;
 
-  bool get _due => _form && _kind == 'Bill';
-
-  /// The day the task will carry.
-  DateTime? get _day => _date ?? (_due ? today : null);
-
-  /// Reminder choices that can still ring.
-  Map<String, Map<String, dynamic>> get _reminders {
+  String get _where {
     final day = _day;
-    if (day == null) return const {};
-    final from = _due ? 'deadline' : 'planned';
-    bool ahead(int before, int at) => DateTime(
-      day.year,
-      day.month,
-      day.day - before,
-      at ~/ 60,
-    ).isAfter(deps.planner.now);
-    return {
-      for (final (label, before, at) in const [
-        ('At 09:00', 0, 540),
-        ('At 18:00', 0, 1080),
-        ('Day before, 18:00', 1, 1080),
-      ])
-        if (ahead(before, at)) label: {'from': from, 'days': before, 'at': at},
-    };
-  }
-
-  /// A bill reminds the day before unless told otherwise.
-  String get _reminder {
-    final chosen = _remind ?? (_due ? 'Day before, 18:00' : '');
-    return _reminders.containsKey(chosen) ? chosen : '';
+    if (day != null) return shortDay(day, today);
+    if (_remind != null) return 'Today';
+    return deps.planner.project(_list)?.name ?? 'Inbox';
   }
 
   void _save() {
@@ -150,320 +83,204 @@ class _AddSheetState extends State<AddSheet> {
       setState(() => _missing = true);
       return;
     }
-    final planner = deps.planner;
-    var where = 'Habits';
-    if (_form && _kind == 'Habit') {
-      Life(deps.store).addHabit(title);
-    } else {
-      final due = _due;
-      final date = _day;
-      final reminder = _reminders[_reminder];
-      where = date == today
-          ? 'Today'
-          : date != null
-          ? shortDay(date, today)
-          : planner.project(_projectId)?.name ?? 'Inbox';
-      planner.add(title, {
-        if (reminder != null) 'reminders': [reminder],
-        if (date != null) (due ? 'deadline' : 'planned'): dayKey(date),
-        if (_when == 'Tonight') 'evening': true,
-        'estimate': _duration,
-        'projectId': _projectId,
-        'priority': _priority,
-        'tags': _tags,
-        if (_form && _repeat != 'Never')
-          'repeat': Repeat(
-            unit: switch (_repeat) {
-              'Daily' => 'day',
-              'Weekly' => 'week',
-              'Yearly' => 'year',
-              _ => 'month',
-            },
-            anchorDay: date?.day,
-          ).toDoc(),
-        if (_form && _kind == 'Bill') ...{
-          'tags': ['bill'],
-          if (_amount.text.isNotEmpty)
-            'custom': {'Amount': _amount.text.trim()},
-        },
-        if (_form && _kind == 'Call') ...{
-          'place': 'Phone',
-          'tags': ['call'],
-        },
-        if (_form && _kind == 'Errand') ...{'place': 'Errand'},
-      });
-    }
+    final where = _where;
+    final day = _remind == null ? _day : _remindDay;
+    deps.planner.add(title, {
+      if (day != null) 'planned': dayKey(day),
+      if (_remind != null)
+        'reminders': [
+          {'from': 'planned', 'days': 0, 'at': _remind},
+        ],
+      'projectId': _list,
+      if (_priority > 0) 'priority': _priority,
+    });
     Navigator.pop(context);
-    undoBar(
-      context,
-      deps,
-      where == 'Today' || where == 'Inbox' || where == 'Habits'
-          ? 'Added to $where'
-          : 'Added: $where',
-    );
+    undoBar(context, deps, 'Added to $where');
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Guard(dirty: () => _title.text.trim().isNotEmpty, child: _sheet(context));
-
-  // The button sits outside the scroll, so the keyboard never hides it.
-  Widget _sheet(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Flexible(child: _fields(context)),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            key: const Key('save'),
-            onPressed: _save,
-            child: Text(_form ? 'Save ${_kind.toLowerCase()}' : 'Add task'),
-          ),
-        ),
+  Widget build(BuildContext context) {
+    UnderlineInputBorder underline(double width) => UnderlineInputBorder(
+      borderSide: BorderSide(
+        color: Theme.of(context).colorScheme.onSurface,
+        width: width,
       ),
-    ],
-  );
-
-  Widget _fields(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'New task',
-                style: Theme.of(context).textTheme.titleLarge,
+    );
+    final text = Theme.of(context).textTheme;
+    final day = _day;
+    final project = deps.planner.project(_list);
+    final twin = _twin();
+    return Guard(
+      dirty: () => _title.text.trim().isNotEmpty,
+      // The button sits outside the scroll, so the keyboard never hides it.
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text('New task', style: text.titleLarge)),
+                      RoundButton(
+                        Icons.close,
+                        'Close',
+                        onTap: () => Navigator.maybePop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('I need to', style: text.bodySmall),
+                        TextField(
+                          key: const Key('title'),
+                          controller: _title,
+                          autofocus: true,
+                          textCapitalization: TextCapitalization.sentences,
+                          style: text.titleLarge,
+                          onChanged: (_) => setState(() => _missing = false),
+                          onSubmitted: (_) => _save(),
+                          decoration: InputDecoration(
+                            filled: false,
+                            hintText: 'call the dentist',
+                            hintStyle: text.titleLarge!.copyWith(
+                              color: Theme.of(context).colorScheme.outline,
+                            ),
+                            errorText: _missing
+                                ? 'Type what you need to do'
+                                : null,
+                            enabledBorder: underline(1),
+                            focusedBorder: underline(2),
+                            border: underline(1),
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 8,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            Pill(
+                              day == null ? 'When' : shortDay(day, today),
+                              key: const Key('pill-when'),
+                              icon: Icons.calendar_today_outlined,
+                              on: day != null,
+                              onTap: () async {
+                                final picked = await pickWhen(
+                                  context,
+                                  today,
+                                  current: day,
+                                  someday: false,
+                                  title: 'When',
+                                );
+                                if (picked != null) {
+                                  setState(() => _day = picked.value);
+                                }
+                              },
+                            ),
+                            Pill(
+                              _remind == null
+                                  ? 'Remind me'
+                                  : clockText(_remind!),
+                              key: const Key('pill-remind'),
+                              icon: Icons.notifications_none,
+                              on: _remind != null,
+                              onTap: () async {
+                                final picked = await pickReminder(
+                                  context,
+                                  deps,
+                                  _remindDay,
+                                  current: _remind,
+                                );
+                                if (picked != null) {
+                                  setState(() => _remind = picked.value);
+                                }
+                              },
+                            ),
+                            Pill(
+                              project?.name ?? 'List',
+                              key: const Key('pill-list'),
+                              icon: Icons.folder_outlined,
+                              on: project != null,
+                              onTap: () async {
+                                final picked = await pickList(
+                                  context,
+                                  deps,
+                                  current: _list,
+                                );
+                                if (picked != null) {
+                                  setState(() => _list = picked.value);
+                                }
+                              },
+                            ),
+                            Pill(
+                              _priority == 0
+                                  ? 'Priority'
+                                  : priorityNames[_priority]!,
+                              key: const Key('pill-priority'),
+                              icon: Icons.flag_outlined,
+                              on: _priority > 0,
+                              onTap: () async {
+                                final picked = await pickPriority(
+                                  context,
+                                  current: _priority,
+                                );
+                                if (picked != null) {
+                                  setState(() => _priority = picked.value);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                        if (twin != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              'Already on your list: $twin',
+                              style: text.bodySmall,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            IconButton(
-              tooltip: 'Add many at once',
-              onPressed: () async {
-                final nav = Navigator.of(context);
-                final typed = _title.text.trim();
-                nav.pop();
-                await nav.push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => BulkAdd(deps: deps, initial: typed),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.format_list_bulleted),
-            ),
-            IconButton(
-              tooltip: 'Close',
-              onPressed: () => Navigator.maybePop(context),
-              icon: const Icon(Icons.close),
-            ),
-          ],
-        ),
-        Choices<bool>(
-          options: const {false: 'Guided', true: 'Form'},
-          value: _form,
-          onSelected: (v) => setState(() => _form = v!),
-        ),
-        const SizedBox(height: 12),
-        ...(_form ? _quickForm() : _guided()),
-        if (_reminders.isNotEmpty && !(_form && _kind == 'Habit')) ...[
-          const Section('Remind me'),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final label in ['', ..._reminders.keys])
-                ChoiceChip(
-                  key: Key('remind-$label'),
-                  label: Text(label.isEmpty ? 'No' : label),
-                  selected: _reminder == label,
-                  onSelected: (_) => setState(() => _remind = label),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('save'),
+                onPressed: _save,
+                icon: const Icon(Icons.add),
+                label: Text(
+                  'Add to ${_where == 'Today' || _where == 'Tomorrow' ? _where.toLowerCase() : _where}',
+                  textAlign: TextAlign.center,
                 ),
-            ],
-          ),
-        ],
-        ..._hints(),
-      ],
-    ),
-  );
-
-  /// A duplicate warning and fields learnt from past tasks.
-  List<Widget> _hints() {
-    final title = _title.text.trim();
-    if (title.isEmpty || (_form && _kind == 'Habit')) return const [];
-    final planner = deps.planner;
-    final tasks = planner.tasks().toList();
-    final twin = duplicateOf(tasks, title);
-    final s = suggestFields(tasks, title);
-    final project = planner.project(s?.projectId);
-    final parts = [
-      if (project != null && _projectId == null) project.name,
-      if (s?.estimate != null && _duration == null) minutes(s!.estimate!),
-      if (s != null && _tags == null) ...s.tags.map((t) => '#$t'),
-    ];
-    return [
-      if (twin != null) Text('Already on your list: ${twin.title}'),
-      if (parts.isNotEmpty)
-        ActionChip(
-          key: const Key('suggestion'),
-          avatar: const Icon(Icons.auto_awesome_outlined),
-          label: Text('Use ${parts.join(' · ')}'),
-          onPressed: () => setState(() {
-            _duration ??= s!.estimate;
-            if (project != null && _projectId == null) {
-              _projectId = project.id;
-              _projectChosen = true;
-            }
-            _tags ??= s!.tags.isEmpty ? null : s.tags;
-          }),
-        ),
-    ];
-  }
-
-  Widget _field(String label, {TextInputType? type}) => TextField(
-    key: const Key('title'),
-    controller: _title,
-    autofocus: true,
-    onChanged: (_) => setState(() => _missing = false),
-    keyboardType: type,
-    textCapitalization: TextCapitalization.sentences,
-    decoration: InputDecoration(
-      labelText: label,
-      errorText: _missing ? 'Type what you need to do' : null,
-    ),
-    onSubmitted: (_) => _save(),
-  );
-
-  List<Widget> _guided() {
-    final projects = deps.planner.projects().toList();
-    Widget slot(_Slot s, String text, bool filled) => ChoiceChip(
-      key: Key('slot-${s.name}'),
-      label: Text(filled ? text : '$text?'),
-      selected: _slot == s,
-      onSelected: (_) => setState(() => _slot = s),
-    );
-    Widget word(String w) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Text(w),
-    );
-    return [
-      _field('I need to'),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        children: [
-          slot(
-            _Slot.when,
-            _when == 'Pick date' ? shortDay(_picked!, today) : _when ?? 'when',
-            _when != null,
-          ),
-          word('for'),
-          slot(
-            _Slot.duration,
-            _duration == null ? 'how long' : minutes(_duration!),
-            _duration != null,
-          ),
-          word('in'),
-          slot(
-            _Slot.project,
-            _projectChosen
-                ? deps.planner.project(_projectId)?.name ?? 'Inbox'
-                : 'which project',
-            _projectChosen,
-          ),
-          word('as'),
-          slot(
-            _Slot.priority,
-            _priority == null
-                ? 'priority'
-                : _priorities[_priority]!.toLowerCase(),
-            _priority != null,
+              ),
+            ),
           ),
         ],
       ),
-      const SizedBox(height: 8),
-      Panel(
-        child: switch (_slot) {
-          _Slot.when => Choices<String>(
-            options: same(_whens),
-            value: _when,
-            onSelected: _chooseWhen,
-            clearable: true,
-          ),
-          _Slot.duration => Choices<int>(
-            options: _durations,
-            value: _duration,
-            onSelected: (v) => setState(() {
-              _duration = v;
-              _slot = _Slot.project;
-            }),
-          ),
-          _Slot.project => Choices<String>(
-            options: {'': 'No project', for (final p in projects) p.id: p.name},
-            value: _projectChosen ? _projectId ?? '' : null,
-            onSelected: (v) => setState(() {
-              _projectId = v == '' ? null : v;
-              _projectChosen = true;
-              _slot = _Slot.priority;
-            }),
-          ),
-          _Slot.priority => Choices<int>(
-            options: _priorities,
-            value: _priority,
-            onSelected: (v) => setState(() => _priority = v),
-          ),
-        },
-      ),
-    ];
+    );
   }
 
-  List<Widget> _quickForm() => [
-    Choices<String>(
-      options: same([
-        'Task',
-        'Bill',
-        'Errand',
-        'Call',
-        // Habits have no home in Simple mode.
-        if (deps.mode != 'simple') 'Habit',
-      ]),
-      value: _kind,
-      onSelected: (v) => setState(() {
-        _kind = v!;
-        _repeat = v == 'Bill' ? 'Monthly' : 'Never';
-      }),
-    ),
-    const SizedBox(height: 12),
-    _field(switch (_kind) {
-      'Call' => 'Who to call',
-      'Habit' => 'I want to',
-      _ => 'What is it for?',
-    }),
-    if (_kind == 'Bill') ...[
-      const SizedBox(height: 12),
-      TextField(
-        key: const Key('amount'),
-        controller: _amount,
-        keyboardType: TextInputType.number,
-        decoration: const InputDecoration(labelText: 'Amount'),
-      ),
-    ],
-    if (_kind != 'Habit') ...[
-      Section(_kind == 'Bill' ? 'Deadline' : 'When'),
-      Choices<String>(
-        options: same(_whens),
-        value: _when,
-        onSelected: _chooseWhen,
-        clearable: true,
-      ),
-    ],
-    if (_kind == 'Bill' || _kind == 'Task') ...[
-      const Section('Repeats'),
-      Choices<String>(
-        options: same(['Never', 'Daily', 'Weekly', 'Monthly', 'Yearly']),
-        value: _repeat,
-        onSelected: (v) => setState(() => _repeat = v!),
-      ),
-    ],
-  ];
+  String? _twin() {
+    final title = _title.text.trim().toLowerCase();
+    if (title.isEmpty) return null;
+    return deps.planner
+        .tasks()
+        .where((t) => !t.closed && t.title.toLowerCase() == title)
+        .firstOrNull
+        ?.title;
+  }
 }

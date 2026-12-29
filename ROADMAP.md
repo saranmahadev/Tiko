@@ -21,9 +21,12 @@ Legend: `[x]` done, `[?]` needs a device, `[ ]` todo.
 | 12 Files and access | 0.13.0 | Attachments, snapshots, keys, swipes, font, guidelines | A snapshot restores with its files | [x] |
 | 13 Sound and haptics | 0.14.0 | Cues across the app, sounds, settings | Every cue plays and can be turned off | [x] |
 | 14 Stable | 1.0.0 | First-use fixes, screen sweep, journeys | A beginner finds what they add and loses nothing | [x] |
+| 15 Simpler | 2.0.0 | New screens, fewer features, animated welcome, new dark theme | One obvious way to add, plan and catch up | [x] |
+
+Phases 1 to 13 describe the app as first built. 2.0 removed focus, habits, journal, insights and many views; `specs/features` marks them `[-]`.
 
 ## Checkpoint: device testing
-- [ ] Walk every `[?]` item on a real phone, then `v1.0.0`
+- [ ] Walk every `[?]` item on a real phone, then tag the release
 
 ## Later, needs a decision or a device
 | Feature | Why it waits |
@@ -32,7 +35,7 @@ Legend: `[x]` done, `[?]` needs a device, `[ ]` todo.
 | D8 location reminders | Needs location permission, including in the background |
 | C5 voice capture, C6 text recognition | Needs microphone or camera, and an on-device model |
 | A4 search by meaning | Needs a bundled language model |
-| X7 translations, date formats and right-to-left | Needs translators (a choosable week start is built) |
+| X7 translations, date formats and right-to-left | Needs translators |
 | K5 a Things importer | Things has no standard export file; a CSV or plain list imports |
 | K4 attachments in JSON, CSV, Markdown and ICS export | Those formats hold text; attachments are in the encrypted backup |
 | T4 coloured tags | Left out to keep the monochrome design |

@@ -54,18 +54,12 @@ class _TikoAppState extends State<TikoApp> {
   Widget build(BuildContext context) => Watch(deps, (context) {
     final store = deps.store;
     final contrast = store.setting('contrast') == 'yes';
-    final compact = store.setting('compact') == 'yes';
     final still = store.setting('motion') == 'yes';
     final font = store.setting('font') == 'dyslexic'
         ? 'OpenDyslexic'
         : 'Manrope';
-    ThemeData theme(Brightness b, bool high) => tikoTheme(
-      b,
-      highContrast: high,
-      compact: compact,
-      still: still,
-      font: font,
-    );
+    ThemeData theme(Brightness b, bool high) =>
+        tikoTheme(b, highContrast: high, still: still, font: font);
     return MaterialApp(
       title: 'Tiko',
       debugShowCheckedModeBanner: false,

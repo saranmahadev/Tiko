@@ -2,10 +2,10 @@
 
 Offline-first personal task manager for Android. No account, no network, no integrations.
 
-It plans with the time you really have, lets you recover without guilt, and keeps your data on your phone.
+Write it down, pick a day, get it done. Reminders, repeats, lists, a week plan and a calm way to catch up, with your data kept on your phone.
 
 ## Status
-1.0.0. Phases 0 to 14 of [`ROADMAP.md`](ROADMAP.md) are built and tested off-device. Tested off-device, not yet on a phone. A few parts of the [drafted feature set](specs/00-product.md) are not built; they are listed under Later in the roadmap.
+2.0.0. See [`specs/features/simple.md`](specs/features/simple.md) for what the app does. Tested off-device, not yet on a phone.
 
 ## Build and check
 Flutter 3.50.4, Android SDK 36. Android 8 or later.

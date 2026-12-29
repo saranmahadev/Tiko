@@ -26,7 +26,4 @@ class Deps {
   final int pinRounds;
 
   Planner get planner => Planner(store);
-
-  /// simple, standard or power.
-  String get mode => store.setting('mode') ?? 'standard';
 }

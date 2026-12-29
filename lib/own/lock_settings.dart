@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/deps.dart';
 import '../data/lock.dart';
 import '../ui/common.dart';
+import '../ui/kit.dart';
 
 class LockSettings extends StatelessWidget {
   const LockSettings({super.key, required this.deps});
@@ -12,11 +13,11 @@ class LockSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Watch(deps, (context) {
     final lock = Lock(deps);
-    return Screen(
+    return TPage(
       title: 'App lock',
+      sub: 'A forgotten PIN cannot be recovered',
       children: [
         SwitchListTile(
-          contentPadding: EdgeInsets.zero,
           title: const Text('Lock with a PIN'),
           value: lock.enabled,
           onChanged: (on) async {
@@ -54,14 +55,23 @@ class LockSettings extends StatelessWidget {
           },
         ),
         if (lock.enabled) ...[
-          const Section('Lock again after'),
-          Choices<int>(
-            options: const {0: 'At once', 60: '1 minute', 300: '5 minutes'},
-            value: lock.after,
-            onSelected: (v) => deps.store.setSetting('lock.after', '$v'),
+          const Heading('Lock again after'),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (seconds, label) in const [
+                (0, 'At once'),
+                (60, '1 minute'),
+                (300, '5 minutes'),
+              ])
+                Pill(
+                  label,
+                  on: lock.after == seconds,
+                  onTap: () => deps.store.setSetting('lock.after', '$seconds'),
+                ),
+            ],
           ),
           SwitchListTile(
-            contentPadding: EdgeInsets.zero,
             title: const Text('Unlock with fingerprint'),
             value: lock.biometrics,
             onChanged: (on) async {
@@ -74,13 +84,12 @@ class LockSettings extends StatelessWidget {
           ),
         ],
         SwitchListTile(
-          contentPadding: EdgeInsets.zero,
           title: const Text('Block screenshots'),
           subtitle: const Text('Also hides Tiko in the app switcher'),
           value: lock.secure,
           onChanged: lock.setSecure,
         ),
-        const Text('A forgotten PIN cannot be recovered. Keep a backup.'),
+        const Blank('Keep a backup, in case you forget the PIN.'),
       ],
     );
   });

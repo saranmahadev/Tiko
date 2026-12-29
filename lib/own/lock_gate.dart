@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/cue.dart';
 import '../app/deps.dart';
 import '../data/lock.dart';
+import '../design/theme.dart';
+import '../app/cues.dart';
 
 /// Covers the app until the PIN is entered.
 class LockGate extends StatefulWidget {
@@ -89,54 +91,146 @@ class _LockGateState extends State<LockGate> {
     setState(() => _error = 'That PIN is not right.');
   }
 
+  void _type(String digit) {
+    if (_pin.text.length >= 12) return;
+    Cues.tick(context);
+    setState(() {
+      _pin.text += digit;
+      _error = '';
+    });
+  }
+
   @override
   Widget build(BuildContext context) => Stack(
     children: [
       Offstage(offstage: _locked, child: widget.child),
-      if (_locked)
-        Scaffold(
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.lock_outline, size: 40),
-                  const SizedBox(height: 16),
-                  const Text('Enter your PIN'),
-                  const SizedBox(height: 16),
-                  // No Navigator above this overlay, so no text toolbar.
-                  Overlay.wrap(
-                    child: SizedBox(
-                      height: 80,
-                      child: TextField(
-                        key: const Key('pin'),
-                        controller: _pin,
-                        obscureText: true,
-                        autofocus: true,
-                        textAlign: TextAlign.center,
-                        keyboardType: TextInputType.number,
-                        enableInteractiveSelection: false,
-                        onSubmitted: (_) => _submit(),
-                      ),
+      if (_locked) _pad(context),
+    ],
+  );
+
+  Widget _pad(BuildContext context) {
+    final tone = Tone.of(context);
+    final text = Theme.of(context).textTheme;
+    Widget key(Widget child, String name, VoidCallback onTap) => Padding(
+      padding: const EdgeInsets.all(6),
+      child: Semantics(
+        button: true,
+        label: name,
+        excludeSemantics: true,
+        child: InkResponse(
+          key: Key('pad-$name'),
+          onTap: onTap,
+          radius: 40,
+          child: Container(
+            width: 68,
+            height: 68,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: tone.onHero.withValues(alpha: 0.08),
+            ),
+            alignment: Alignment.center,
+            child: child,
+          ),
+        ),
+      ),
+    );
+    Widget digit(String d) => key(
+      Text(d, style: text.headlineMedium!.copyWith(color: tone.onHero)),
+      d,
+      () => _type(d),
+    );
+    return Scaffold(
+      backgroundColor: tone.hero,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.lock_outline, size: 40, color: tone.onHero),
+                const SizedBox(height: 16),
+                Text(
+                  'Enter your PIN',
+                  style: text.titleLarge!.copyWith(color: tone.onHero),
+                ),
+                const SizedBox(height: 20),
+                Semantics(
+                  label: '${_pin.text.length} digits entered',
+                  child: SizedBox(
+                    height: 16,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < _pin.text.length.clamp(4, 12); i++)
+                          Container(
+                            width: 14,
+                            height: 14,
+                            margin: const EdgeInsets.symmetric(horizontal: 5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: i < _pin.text.length ? tone.onHero : null,
+                              border: Border.all(
+                                color: tone.onHero,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  if (_error.isNotEmpty) Text(_error),
-                  FilledButton(
-                    key: const Key('unlock'),
-                    onPressed: _submit,
-                    child: const Text('Unlock'),
-                  ),
-                  if (_lock.biometrics)
-                    TextButton(
-                      onPressed: _fingerprint,
-                      child: const Text('Use fingerprint'),
+                ),
+                SizedBox(
+                  height: 36,
+                  child: Center(
+                    child: Text(
+                      _error,
+                      style: text.bodyMedium!.copyWith(color: tone.onHero),
                     ),
-                ],
-              ),
+                  ),
+                ),
+                for (final row in const ['123', '456', '789'])
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [for (final d in row.split('')) digit(d)],
+                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    key(
+                      Icon(Icons.backspace_outlined, color: tone.onHero),
+                      'delete',
+                      () {
+                        if (_pin.text.isEmpty) return;
+                        setState(
+                          () => _pin.text = _pin.text.substring(
+                            0,
+                            _pin.text.length - 1,
+                          ),
+                        );
+                      },
+                    ),
+                    digit('0'),
+                    key(
+                      Icon(Icons.check, color: tone.onHero),
+                      'unlock',
+                      _submit,
+                    ),
+                  ],
+                ),
+                if (_lock.biometrics)
+                  TextButton(
+                    onPressed: _fingerprint,
+                    child: Text(
+                      'Use fingerprint',
+                      style: TextStyle(color: tone.onHero),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
-    ],
-  );
+      ),
+    );
+  }
 }
