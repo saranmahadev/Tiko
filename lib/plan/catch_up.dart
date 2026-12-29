@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
-import '../domain/edit.dart';
 import '../design/theme.dart';
 import '../domain/day.dart';
 import '../ui/common.dart';
@@ -48,11 +47,7 @@ class _CatchUpState extends State<CatchUp> {
       footer: OutlinedButton(
         key: const Key('all-today'),
         onPressed: () {
-          deps.store.change(Edit.move, () {
-            for (final t in left) {
-              planner.move(t.id, today);
-            }
-          });
+          planner.moveAll([for (final t in left) t.id], today);
           undoBar(context, deps, 'Moved to today');
         },
         child: Text(

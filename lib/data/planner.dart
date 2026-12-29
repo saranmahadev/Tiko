@@ -6,6 +6,7 @@ import '../domain/repeat.dart';
 import '../domain/search.dart';
 import '../domain/task.dart';
 import 'store.dart';
+import 'task_index.dart';
 
 /// A file kept with a task.
 typedef Attachment = ({String id, String name, int size});
@@ -20,13 +21,14 @@ class Planner {
   DateTime get today => dayOf(now);
   int get _ms => now.millisecondsSinceEpoch;
 
+  TaskIndex get _index => store.derived('task', TaskIndex.new);
+
   /// Tasks not in the trash.
-  Iterable<Task> tasks() =>
-      store.all('task').map(Task.new).where((t) => !t.deleted);
+  Iterable<Task> tasks() => _index.live;
 
   Task? task(String id) {
     final doc = store.get('task', id);
-    return doc == null ? null : Task(doc);
+    return doc == null ? null : Task.of(doc);
   }
 
   Task add(
@@ -106,28 +108,43 @@ class Planner {
     });
   }
 
+  // Actions on several tasks read the index once, before writing anything,
+  // so their cost does not grow with the number of tasks squared.
+
   /// Puts a task on [date], or in Someday when null.
-  void move(String id, DateTime? date) => _set(
-    id,
-    date == null
-        ? {'someday': true, 'date': null}
-        : {'date': dayKey(date), 'someday': null},
-    date == null ? Edit.park : Edit.move,
-  );
+  void move(String id, DateTime? date) => moveAll([id], date);
+
+  void moveAll(Iterable<String> ids, DateTime? date) =>
+      store.change(date == null ? Edit.park : Edit.move, () {
+        for (final id in ids) {
+          _set(
+            id,
+            date == null
+                ? {'someday': true, 'date': null}
+                : {'date': dayKey(date), 'someday': null},
+          );
+        }
+      });
 
   /// Puts a task and its steps in a list, or in the Inbox when null.
-  void file(String id, String? listId) => store.change(Edit.change, () {
-    _set(id, {'listId': listId});
-    for (final step in steps(id)) {
-      _set(step.id, {'listId': listId});
-    }
-  });
+  void file(String id, String? listId) => fileAll([id], listId);
 
-  List<Task> steps(String id) =>
-      tasks().where((t) => t.parentId == id).toList();
+  void fileAll(Iterable<String> ids, String? listId) {
+    final index = _index;
+    store.change(Edit.change, () {
+      for (final id in ids) {
+        _set(id, {'listId': listId});
+        for (final step in index.steps(id)) {
+          _set(step.id, {'listId': listId});
+        }
+      }
+    });
+  }
+
+  List<Task> steps(String id) => [..._index.steps(id)];
 
   (int, int) progress(String id) {
-    final all = steps(id);
+    final all = _index.steps(id);
     return (all.where((t) => t.done).length, all.length);
   }
 
@@ -135,72 +152,95 @@ class Planner {
 
   /// Finishes a task and its steps. A repeating task moves to its next date
   /// and leaves a finished copy behind.
-  void complete(String id) {
-    final t = task(id);
-    if (t == null || t.done) return;
+  void complete(String id) => completeAll([id]);
+
+  void completeAll(Iterable<String> ids) {
+    final index = _index;
     store.change(Edit.complete, () {
-      final repeat = t.repeat;
-      if (repeat == null) {
-        for (final step in steps(id)) {
-          complete(step.id);
-        }
-        _set(id, {'completedAt': _ms});
-        return;
-      }
-      final copy = store.newId();
-      store.put(
-        'task',
-        {...t.doc, 'id': copy, 'completedAt': _ms}..remove('repeat'),
-      );
-      final from = t.date ?? today;
-      _set(id, {
-        'date': dayKey(repeat.next(from)),
-        'repeat': Repeat(
-          unit: repeat.unit,
-          every: repeat.every,
-          anchorDay: repeat.anchorDay ?? from.day,
-        ).toDoc(),
-      });
-      for (final step in steps(id)) {
-        _set(step.id, {'completedAt': null});
+      for (final id in ids) {
+        _complete(id, index);
       }
     });
   }
 
+  void _complete(String id, TaskIndex index) {
+    final t = task(id);
+    if (t == null || t.done) return;
+    final repeat = t.repeat;
+    if (repeat == null) {
+      for (final step in index.steps(id)) {
+        _complete(step.id, index);
+      }
+      _set(id, {'completedAt': _ms});
+      return;
+    }
+    store.put(
+      'task',
+      {...t.doc, 'id': store.newId(), 'completedAt': _ms}..remove('repeat'),
+    );
+    final from = t.date ?? today;
+    _set(id, {
+      'date': dayKey(repeat.next(from)),
+      'repeat': Repeat(
+        unit: repeat.unit,
+        every: repeat.every,
+        anchorDay: repeat.anchorDay ?? from.day,
+      ).toDoc(),
+    });
+    for (final step in index.steps(id)) {
+      _set(step.id, {'completedAt': null});
+    }
+  }
+
   /// To the trash, with its steps.
-  void delete(String id) => store.change(Edit.delete, () {
-    for (final step in steps(id)) {
-      delete(step.id);
-    }
-    _set(id, {'deletedAt': _ms});
-  });
+  void delete(String id) => deleteAll([id]);
 
-  List<Task> trash() =>
-      store.all('task').map(Task.new).where((t) => t.deleted).toList()
-        ..sort((a, b) => b.deletedAt!.compareTo(a.deletedAt!));
+  void deleteAll(Iterable<String> ids) {
+    final index = _index;
+    void bin(String id) {
+      for (final step in index.steps(id)) {
+        bin(step.id);
+      }
+      _set(id, {'deletedAt': _ms});
+    }
 
-  void recover(String id) => store.change(Edit.recover, () {
-    _set(id, {'deletedAt': null});
-    for (final step in trash().where((t) => t.parentId == id)) {
-      recover(step.id);
+    store.change(Edit.delete, () => ids.forEach(bin));
+  }
+
+  List<Task> trash() => [..._index.trash];
+
+  void recover(String id) {
+    final binned = _index.trash;
+    void restore(String id) {
+      _set(id, {'deletedAt': null});
+      for (final step in binned.where((t) => t.parentId == id)) {
+        restore(step.id);
+      }
     }
-    // A step whose task is still in the trash stands on its own.
-    final parent = task(id)?.parentId;
-    if (parent != null && (task(parent)?.deleted ?? true)) {
-      _set(id, {'parentId': null});
-    }
-  });
+
+    store.change(Edit.recover, () {
+      restore(id);
+      // A step whose task is still in the trash stands on its own.
+      final parent = task(id)?.parentId;
+      if (parent != null && (task(parent)?.deleted ?? true)) {
+        _set(id, {'parentId': null});
+      }
+    });
+  }
 
   /// Removes for good what has been in the trash for 30 days.
-  void emptyTrash({bool all = false}) => store.change(Edit.emptyTrash, () {
-    for (final t in trash()) {
-      if (!all && daysBetween(t.deletedAt!, now) < 30) continue;
-      for (final file in attachments(t.id)) {
-        store.remove('file', file.id);
+  void emptyTrash({bool all = false}) {
+    final binned = _index.trash;
+    store.change(Edit.emptyTrash, () {
+      for (final t in binned) {
+        if (!all && daysBetween(t.deletedAt!, now) < 30) continue;
+        for (final file in attachments(t.id)) {
+          store.remove('file', file.id);
+        }
+        store.remove('task', t.id);
       }
-      store.remove('task', t.id);
-    }
-  });
+    });
+  }
 
   List<TaskList> lists() => store.all('list').map(TaskList.new).toList();
 
@@ -253,23 +293,16 @@ class Planner {
   List<Task> someday() => tasks().where((t) => !t.done && t.someday).toList();
 
   /// Open tasks, not steps, that are for [date].
-  List<Task> on(DateTime date) => tasks()
-      .where((t) => t.parentId == null && !t.done && t.date == date)
-      .toList();
+  List<Task> on(DateTime date) => [..._index.open(date)];
 
   List<Task> dueToday() => on(today);
 
   /// Open tasks whose day has gone, oldest first.
-  List<Task> overdue() =>
-      tasks()
-          .where(
-            (t) =>
-                t.parentId == null &&
-                !t.done &&
-                (t.date?.isBefore(today) ?? false),
-          )
-          .toList()
-        ..sort((a, b) => a.date!.compareTo(b.date!));
+  List<Task> overdue() {
+    final index = _index;
+    final gone = index.days.where((d) => d.isBefore(today)).toList()..sort();
+    return [for (final day in gone) ...index.open(day)];
+  }
 
   List<Task> doneOn(DateTime date) =>
       tasks().where((t) => t.done && dayOf(t.completedAt!) == date).toList();

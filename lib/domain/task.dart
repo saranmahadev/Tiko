@@ -5,6 +5,12 @@ import 'repeat.dart';
 class Task {
   Task(this.doc);
 
+  /// The view of [doc], made once. Documents are replaced, never changed, so
+  /// what was read from one stays true.
+  factory Task.of(Map<String, dynamic> doc) => _views[doc] ??= Task(doc);
+
+  static final _views = Expando<Task>();
+
   final Map<String, dynamic> doc;
 
   String get id => doc['id'] as String;

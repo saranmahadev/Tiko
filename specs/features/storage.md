@@ -8,3 +8,5 @@ Purpose: everything stays on the phone, encrypted, and nothing is half saved.
 - [x] STO-4 One action is one undo step, and undo takes back only what its message said
 - [x] STO-5 An action that fails leaves nothing behind
 - [x] STO-6 Weeks of random use keep the data whole
+- [x] STO-7 With 10,000 tasks, what screens ask and what bulk actions do stays quick
+- [x] STO-8 Slow key work and large encryption run off the UI thread and still work

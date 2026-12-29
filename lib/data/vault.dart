@@ -125,6 +125,8 @@ class Snapshots {
         await vault.delete(old);
       }
       await _dropUnused();
+    } on FileSystemException {
+      // A full disk must not break the app; the next start tries again.
     } finally {
       _busy = false;
     }

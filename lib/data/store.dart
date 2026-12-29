@@ -39,6 +39,13 @@ class Store extends ChangeNotifier {
   Doc? get(String kind, String id) => _docs[kind]?[id];
   Iterable<String> get kinds => _docs.keys;
 
+  final _derived = <String, Object>{};
+
+  /// Something worked out from all records of [kind], kept until one changes.
+  /// Each kind has one such value.
+  T derived<T extends Object>(String kind, T Function(Iterable<Doc>) build) =>
+      (_derived[kind] ??= build(all(kind))) as T;
+
   /// Identifies the last step, so a message undoes only its own.
   Object? get undoToken => _unchanged || _undo.isEmpty ? null : _undo.last;
 
@@ -75,6 +82,7 @@ class Store extends ChangeNotifier {
     final id = doc['id'] as String;
     _open!.add((kind, id, get(kind, id)));
     (_docs[kind] ??= {})[id] = doc;
+    _derived.remove(kind);
     db.put(kind, id, jsonEncode(doc));
   });
 
@@ -83,11 +91,13 @@ class Store extends ChangeNotifier {
     if (old == null) return;
     _open!.add((kind, id, old));
     _docs[kind]!.remove(id);
+    _derived.remove(kind);
     db.remove(kind, id);
   });
 
   void _restore(List<(String, String, Doc?)> before) {
     for (final (kind, id, doc) in before.reversed) {
+      _derived.remove(kind);
       if (doc == null) {
         _docs[kind]?.remove(id);
         db.remove(kind, id);
@@ -139,6 +149,7 @@ class Store extends ChangeNotifier {
     _docs
       ..clear()
       ..addAll(docs);
+    _derived.clear();
     _undo.clear();
     notifyListeners();
   }

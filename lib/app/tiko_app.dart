@@ -30,7 +30,10 @@ class _TikoAppState extends State<TikoApp> {
     super.initState();
     deps.store.addListener(_sync.run);
     deps.listen();
-    deps.snapshots?.takeIfDue();
+    // After the first frame, so starting up is not slowed by the copy.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => deps.snapshots?.takeIfDue(),
+    );
     // The day may have changed while the app was away.
     _lifecycle = AppLifecycleListener(
       onResume: () {

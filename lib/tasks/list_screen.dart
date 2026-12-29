@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
-import '../domain/edit.dart';
 import '../capture/add_sheet.dart';
 import '../design/theme.dart';
 import '../domain/day.dart';
@@ -47,12 +46,13 @@ class _ListScreenState extends State<ListScreen> {
     if (!_selected.remove(id)) _selected.add(id);
   });
 
-  /// Applies one change to everything chosen, as one step to undo.
-  void _bulk(String message, Edit edit, void Function(Task) apply) {
-    final chosen = _tasks.where((t) => _selected.contains(t.id)).toList();
-    deps.store.change(edit, () {
-      chosen.forEach(apply);
-    });
+  /// Applies one action to everything chosen, as one step to undo.
+  void _bulk(String message, void Function(List<String> ids) apply) {
+    final chosen = [
+      for (final t in _tasks)
+        if (_selected.contains(t.id)) t.id,
+    ];
+    apply(chosen);
     setState(_selected.clear);
     undoBar(context, deps, '$message ${chosen.length}');
   }
@@ -215,7 +215,7 @@ class _ListScreenState extends State<ListScreen> {
       child: Row(
         children: [
           act(Icons.check, 'Done', () {
-            _bulk('Finished', Edit.complete, (t) => planner.complete(t.id));
+            _bulk('Finished', planner.completeAll);
           }),
           act(Icons.calendar_today_outlined, 'Move', () async {
             final picked = await pickWhen(context, planner.today);
@@ -225,21 +225,16 @@ class _ListScreenState extends State<ListScreen> {
               day == null
                   ? 'Moved to Someday:'
                   : 'Moved to ${shortDay(day, planner.today).toLowerCase()}:',
-              day == null ? Edit.park : Edit.move,
-              (t) => planner.move(t.id, day),
+              (ids) => planner.moveAll(ids, day),
             );
           }),
           act(Icons.folder_outlined, 'List', () async {
             final picked = await pickList(context, deps);
             if (picked == null || !mounted) return;
-            _bulk(
-              'Filed',
-              Edit.change,
-              (t) => planner.file(t.id, picked.value),
-            );
+            _bulk('Filed', (ids) => planner.fileAll(ids, picked.value));
           }),
           act(Icons.delete_outline, 'Delete', () {
-            _bulk('Deleted', Edit.delete, (t) => planner.delete(t.id));
+            _bulk('Deleted', planner.deleteAll);
           }),
         ],
       ),

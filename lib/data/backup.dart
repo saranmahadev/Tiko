@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -31,12 +32,27 @@ Map<String, List<Doc>> everything(Store store) => {
     ],
 };
 
+/// Larger than this, encryption would be felt on the UI thread.
+const _large = 256 * 1024;
+
 /// Encrypts [bytes] for [open] to read back with the same [key].
-Future<Uint8List> seal(List<int> bytes, SecretKey key) async =>
+Future<Uint8List> seal(List<int> bytes, SecretKey key) =>
+    bytes.length < _large ? _seal(bytes, key) : _sealElsewhere(bytes, key);
+
+Future<Uint8List> _sealElsewhere(List<int> bytes, SecretKey key) =>
+    Isolate.run(() => _seal(bytes, key));
+
+Future<Uint8List> _seal(List<int> bytes, SecretKey key) async =>
     (await _cipher.encrypt(bytes, secretKey: key)).concatenation();
 
 /// Throws [SecretBoxAuthenticationError] on a wrong key or altered bytes.
-Future<List<int>> open(List<int> sealed, SecretKey key) => _cipher.decrypt(
+Future<List<int>> open(List<int> sealed, SecretKey key) =>
+    sealed.length < _large ? _open(sealed, key) : _openElsewhere(sealed, key);
+
+Future<List<int>> _openElsewhere(List<int> sealed, SecretKey key) =>
+    Isolate.run(() => _open(sealed, key));
+
+Future<List<int>> _open(List<int> sealed, SecretKey key) => _cipher.decrypt(
   SecretBox.fromConcatenation(
     sealed,
     nonceLength: _cipher.nonceLength,

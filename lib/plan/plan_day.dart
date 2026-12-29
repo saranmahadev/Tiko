@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
-import '../domain/edit.dart';
 import '../design/theme.dart';
 import '../domain/day.dart';
 import '../domain/task.dart';
@@ -31,13 +30,7 @@ class _PlanDayState extends State<PlanDay> {
   void _done() {
     final deps = widget.deps;
     final planner = deps.planner;
-    if (_picked.isNotEmpty) {
-      deps.store.change(Edit.move, () {
-        for (final id in _picked) {
-          planner.move(id, planner.today);
-        }
-      });
-    }
+    if (_picked.isNotEmpty) planner.moveAll(_picked, planner.today);
     Navigator.pop(context);
     if (_picked.isNotEmpty) {
       undoBar(context, deps, 'Added ${_picked.length} to today');
