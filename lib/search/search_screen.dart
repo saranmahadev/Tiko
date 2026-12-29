@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../domain/search.dart';
+import '../domain/task.dart';
+import '../tasks/task_card.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
 
@@ -38,7 +40,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final words = _words.text.trim();
     final idle = words.isEmpty && _on.isEmpty;
     final found = idle
-        ? const []
+        ? const <Task>[]
         : (widget.deps.planner.search(words, _on)
             ..sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0)));
     return TPage(

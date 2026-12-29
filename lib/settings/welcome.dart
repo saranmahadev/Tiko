@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../data/planner.dart';
-import '../domain/edit.dart';
 import '../design/logo.dart';
 import '../design/theme.dart';
+import '../domain/edit.dart';
 import '../ui/kit.dart';
 
 /// Everything the app does, as shown on the way in.

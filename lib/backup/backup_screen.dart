@@ -2,13 +2,13 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/edit.dart';
 import '../app/deps.dart';
 import '../data/backup.dart';
 import '../data/transfer.dart';
 import '../data/vault.dart';
 import '../design/theme.dart';
 import '../domain/day.dart';
+import '../domain/edit.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
 

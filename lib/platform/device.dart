@@ -1,14 +1,8 @@
 import 'package:flutter/services.dart';
 
-/// A notification to show at a time.
-class Notice {
-  const Notice(this.id, this.at, this.title, this.body);
+import '../domain/notice.dart';
 
-  final int id;
-  final DateTime at;
-  final String title;
-  final String body;
-}
+export '../domain/notice.dart';
 
 /// Something the phone could not do, in words for the person.
 class DeviceError implements Exception {

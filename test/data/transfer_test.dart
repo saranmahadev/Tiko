@@ -19,7 +19,8 @@ void main() {
       notes: 'two\nlines',
     );
     final json = jsonDecode(exportAs(p, Format.json)) as Map;
-    expect((json['task'] as List).single['title'], 'Paint, "blue"');
+    final saved = (json['task'] as List<Object?>).single as Map;
+    expect(saved['title'], 'Paint, "blue"');
     expect(exportAs(p, Format.csv), contains('"Paint, ""blue"""'));
     expect(exportAs(p, Format.markdown), contains('## Home'));
     final ics = exportAs(p, Format.ics);

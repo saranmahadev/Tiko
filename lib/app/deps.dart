@@ -1,8 +1,9 @@
-import 'cues.dart';
+import '../data/lock.dart';
 import '../data/planner.dart';
 import '../data/store.dart';
 import '../data/vault.dart';
 import '../platform/device.dart';
+import 'cues.dart';
 
 /// Everything screens are given.
 class Deps {
@@ -26,4 +27,6 @@ class Deps {
   final int pinRounds;
 
   Planner get planner => Planner(store);
+
+  Lock get lock => Lock(store, device, rounds: pinRounds);
 }

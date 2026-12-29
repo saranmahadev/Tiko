@@ -4,7 +4,10 @@ import '../app/deps.dart';
 import '../design/theme.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
+import 'completed_screen.dart';
+import 'list_icons.dart';
 import 'list_screen.dart';
+import 'trash_screen.dart';
 
 class ListsScreen extends StatelessWidget {
   const ListsScreen({super.key, required this.deps});

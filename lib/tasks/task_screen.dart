@@ -6,8 +6,9 @@ import '../domain/day.dart';
 import '../domain/task.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
-import '../ui/notes.dart';
-import '../ui/pickers.dart';
+import 'notes_view.dart';
+import 'pickers.dart';
+import 'task_card.dart';
 
 /// One task, read and changed in the same place.
 class TaskScreen extends StatefulWidget {

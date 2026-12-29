@@ -1,5 +1,5 @@
-import '../platform/device.dart';
 import 'day.dart';
+import 'notice.dart';
 import 'task.dart';
 
 /// Quiet hours as minutes of the day; the window may cross midnight.

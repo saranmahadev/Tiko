@@ -5,9 +5,10 @@ import '../capture/add_sheet.dart';
 import '../design/theme.dart';
 import '../domain/day.dart';
 import '../domain/task.dart';
+import '../tasks/pickers.dart';
+import '../tasks/task_card.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
-import '../ui/pickers.dart';
 
 enum ListKind { list, inbox, someday }
 
@@ -240,74 +241,4 @@ class _ListScreenState extends State<ListScreen> {
       ),
     );
   }
-}
-
-/// Finished tasks by day.
-class CompletedScreen extends StatelessWidget {
-  const CompletedScreen({super.key, required this.deps});
-
-  final Deps deps;
-
-  @override
-  Widget build(BuildContext context) => Watch(deps, (context) {
-    final planner = deps.planner;
-    final log = planner.log();
-    return TPage(
-      title: 'Completed',
-      sub: 'Tap the tick to bring a task back',
-      children: [
-        if (log.isEmpty) const Blank('Finished tasks appear here.'),
-        for (final (day, tasks) in log.take(60)) ...[
-          Heading(shortDay(day, planner.today), trailing: '${tasks.length}'),
-          for (final t in tasks) TaskCard(deps, t),
-        ],
-      ],
-    );
-  });
-}
-
-/// Deleted tasks, kept for 30 days.
-class TrashScreen extends StatelessWidget {
-  const TrashScreen({super.key, required this.deps});
-
-  final Deps deps;
-
-  @override
-  Widget build(BuildContext context) => Watch(deps, (context) {
-    final planner = deps.planner;
-    final trash = planner.trash();
-    return TPage(
-      title: 'Trash',
-      sub: 'Kept for 30 days',
-      footer: trash.isEmpty
-          ? null
-          : OutlinedButton(
-              onPressed: () async {
-                if (await confirm(
-                  context,
-                  'Delete for good?',
-                  body: 'This cannot be undone.',
-                  yes: 'Delete',
-                )) {
-                  planner.emptyTrash(all: true);
-                }
-              },
-              child: const Text('Empty trash'),
-            ),
-      children: [
-        if (trash.isEmpty) const Blank('Nothing here.'),
-        if (trash.isNotEmpty)
-          Group([
-            for (final t in trash)
-              Line(
-                t.title,
-                icon: Icons.delete_outline,
-                value: 'Recover',
-                trailing: const SizedBox(),
-                onTap: () => planner.recover(t.id),
-              ),
-          ]),
-      ],
-    );
-  });
 }

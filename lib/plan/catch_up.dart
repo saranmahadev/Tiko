@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/deps.dart';
 import '../design/theme.dart';
 import '../domain/day.dart';
+import '../tasks/task_card.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
 

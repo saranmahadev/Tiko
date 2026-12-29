@@ -21,7 +21,7 @@ void main() {
   late Lock lock;
   setUp(() {
     h = Harness();
-    lock = Lock(h.deps);
+    lock = h.deps.lock;
     h.planner.add('Hidden', date: h.today);
   });
 

@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
-import '../data/lock.dart';
-import '../domain/edit.dart';
+import '../backup/backup_screen.dart';
 import '../domain/day.dart';
-import '../own/data_screen.dart';
-import '../own/lock_settings.dart';
+import '../domain/edit.dart';
+import '../lock/lock_settings.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
 
@@ -128,7 +127,7 @@ class SettingsScreen extends StatelessWidget {
           Line(
             'App lock',
             icon: Icons.lock_outline,
-            value: Lock(deps).enabled ? 'On' : 'Off',
+            value: deps.lock.enabled ? 'On' : 'Off',
             onTap: () => push(context, LockSettings(deps: deps)),
           ),
           Line(

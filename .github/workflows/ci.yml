@@ -18,7 +18,7 @@ jobs:
           flutter-version: 3.50.4
           cache: true
       - run: flutter pub get
-      - run: dart format --set-exit-if-changed lib test tool
+      - run: dart format --set-exit-if-changed lib test tool integration_test
       - run: flutter analyze
       - run: flutter test
       - run: dart run tool/check_manifest.dart

@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/edit.dart';
-import '../app/deps.dart';
-import '../data/lock.dart';
-import '../design/theme.dart';
 import '../app/cues.dart';
+import '../app/deps.dart';
+import '../design/theme.dart';
+import '../domain/edit.dart';
 
 /// Covers the app until the PIN is entered.
 class LockGate extends StatefulWidget {
@@ -18,7 +17,7 @@ class LockGate extends StatefulWidget {
 }
 
 class _LockGateState extends State<LockGate> {
-  late final _lock = Lock(widget.deps);
+  late final _lock = widget.deps.lock;
   late bool _locked = _lock.enabled;
   late final AppLifecycleListener _lifecycle;
   DateTime? _left;

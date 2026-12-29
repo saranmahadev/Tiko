@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
-import '../data/lock.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
 
@@ -12,7 +11,7 @@ class LockSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Watch(deps, (context) {
-    final lock = Lock(deps);
+    final lock = deps.lock;
     return TPage(
       title: 'App lock',
       sub: 'A forgotten PIN cannot be recovered',

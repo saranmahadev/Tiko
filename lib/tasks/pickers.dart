@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../app/deps.dart';
 import '../domain/day.dart';
 import '../domain/repeat.dart';
-import 'common.dart';
-import 'kit.dart';
+import '../lists/list_icons.dart';
+import '../ui/common.dart';
+import '../ui/kit.dart';
+import 'task_card.dart';
 
 /// Answers are wrapped so that closing a sheet differs from choosing nothing.
 typedef Picked<T> = ({T value});

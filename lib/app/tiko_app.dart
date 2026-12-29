@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'cues.dart';
 import '../design/theme.dart';
-import '../own/lock_gate.dart';
+import '../lock/lock_gate.dart';
 import '../settings/welcome.dart';
 import '../shell/app_shell.dart';
 import '../ui/common.dart';
+import 'cues.dart';
 import 'deps.dart';
 import 'sync.dart';
 

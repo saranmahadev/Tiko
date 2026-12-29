@@ -13,7 +13,7 @@ git config --global --add safe.directory /opt/flutter
 ## Commands
 ```bash
 flutter pub get
-dart format --set-exit-if-changed lib test tool
+dart format --set-exit-if-changed lib test tool integration_test
 flutter analyze
 flutter test
 dart run tool/check_manifest.dart

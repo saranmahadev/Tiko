@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tiko/domain/repeat.dart';
-import 'package:tiko/ui/notes.dart';
+import 'package:tiko/tasks/notes_view.dart';
 
 import '../support/harness.dart';
 

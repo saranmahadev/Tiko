@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../domain/day.dart';
+import '../tasks/pickers.dart';
+import '../tasks/task_card.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
-import '../ui/pickers.dart';
 
 /// The one way to add: type it, then tap anything else worth saying.
 void showAddSheet(

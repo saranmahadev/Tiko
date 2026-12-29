@@ -4,10 +4,10 @@ import '../app/deps.dart';
 import '../capture/add_sheet.dart';
 import '../design/theme.dart';
 import '../domain/edit.dart';
-import '../organise/search_screen.dart';
+import '../lists/lists_screen.dart';
 import '../plan/plan_screen.dart';
-import '../tasks/lists_screen.dart';
-import '../tasks/today_screen.dart';
+import '../search/search_screen.dart';
+import '../today/today_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.deps});
