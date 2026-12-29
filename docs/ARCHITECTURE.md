@@ -56,7 +56,7 @@ Device features (files, notifications, widget, sounds) go through `lib/platform/
 
 ## Known limits
 
-- The widget and scheduled notifications refresh when the app is opened or data changes, not at midnight.
+- While the app is closed, the widget and scheduled notifications are not refreshed; only the next 60 reminders and a week of summaries are scheduled.
 - Alarms are inexact, so a notification can be a few minutes late.
 - A task has one reminder.
 - Everything is held in memory. This is comfortable for tens of thousands of tasks.
