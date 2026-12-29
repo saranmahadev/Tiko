@@ -8,3 +8,6 @@
 - [x] DTA-6 Seven daily snapshots; each attachment is stored once
 - [x] DTA-7 A damaged snapshot changes nothing
 - [x] DTA-8 A file action that fails says why
+- [x] DTA-9 Attachments total at most 50 MB, so a backup Tiko makes is one it can open
+- [x] DTA-10 A backup holds only files still in use, and one with damaged records is refused
+- [x] DTA-11 Values out of range from a file cannot break a screen

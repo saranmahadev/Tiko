@@ -27,4 +27,19 @@ void main() {
       expect(yaml, contains('scripts/check_apk_permissions.sh'));
     }
   });
+
+  test('REL-7 data is not copied to another phone', () {
+    const main = 'android/app/src/main';
+    expect(
+      read('$main/AndroidManifest.xml'),
+      contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
+    );
+    final rules = read('$main/res/xml/data_extraction_rules.xml');
+    for (final part in ['cloud-backup', 'device-transfer']) {
+      expect(rules, contains('<$part>'));
+    }
+    for (final domain in ['root', 'file', 'database', 'sharedpref']) {
+      expect('<exclude domain="$domain"'.allMatches(rules).length, 2);
+    }
+  });
 }

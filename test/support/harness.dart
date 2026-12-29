@@ -14,12 +14,23 @@ import 'fake_device.dart';
 final testNow = DateTime(2026, 12, 28, 9, 30);
 
 class Harness {
-  Harness({DateTime? now}) : now = now ?? testNow {
+  Harness({DateTime? now}) : this.over(null, now: now);
+
+  /// The app started again on what [existing] holds.
+  Harness.over(SqliteDb? existing, {DateTime? now}) : now = now ?? testNow {
     var n = 0;
-    db = SqliteDb(sqlite3.openInMemory());
+    db = existing ?? SqliteDb(sqlite3.openInMemory());
     store = Store(db, clock: () => this.now, newId: () => 'id${n++}');
-    deps = Deps(store: store, device: device, pinRounds: 10);
+    deps = _deps();
   }
+
+  Deps _deps([Snapshots? snapshots]) => Deps(
+    store: store,
+    device: device,
+    pinRounds: 10,
+    backupRounds: 10,
+    snapshots: snapshots,
+  );
 
   DateTime now;
   final device = FakeDevice();
@@ -31,8 +42,7 @@ class Harness {
 
   DateTime get today => planner.today;
 
-  void useSnapshots(Snapshots s) =>
-      deps = Deps(store: store, device: device, pinRounds: 10, snapshots: s);
+  void useSnapshots(Snapshots s) => deps = _deps(s);
 
   Future<void> start(WidgetTester tester, {bool onboarded = true}) async {
     WidgetController.hitTestWarningShouldBeFatal = true;

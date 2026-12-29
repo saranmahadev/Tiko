@@ -9,3 +9,6 @@
 - [x] TSK-7 Notes render headings and checklists, and only web and mail links are followed
 - [x] TSK-8 Attachments up to 10 MB are kept with the task
 - [x] TSK-9 One tap destroys nothing
+- [x] TSK-10 A repeating task finished late moves to its first date after today
+- [x] TSK-11 A new date can be picked for an overdue task
+- [x] TSK-12 Typed notes are not lost by a stray tap or the back button

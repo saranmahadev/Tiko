@@ -6,3 +6,4 @@
 - [x] REL-4 The real app, with its encrypted database, survives a restart, a backup and a restore
 - [?] REL-5 The real app runs on a device
 - [x] REL-6 Lower layers of the code never import higher ones
+- [x] REL-7 Neither cloud backup nor phone transfer copies data that the other phone could not open
