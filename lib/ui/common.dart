@@ -76,7 +76,8 @@ Future<T> busy<T>(BuildContext context, String label, Future<T> work) async {
   try {
     return await work;
   } finally {
-    navigator.removeRoute(route);
+    // It may have gone already, with the screens under it.
+    if (route.isActive) navigator.removeRoute(route);
   }
 }
 

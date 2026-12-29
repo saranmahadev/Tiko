@@ -18,4 +18,19 @@ void main() {
     await t.pumpAndSettle();
     expect(h.device.scheduled, isEmpty);
   });
+
+  testWidgets('REM-6 a refused schedule is tried again', (t) async {
+    final h = Harness();
+    await h.start(t);
+    h.device.refuse = true;
+    h.planner.add('Rent', date: h.today, remindAt: 1080);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(h.device.scheduled, isEmpty);
+    h.device.refuse = false;
+    h.store.touch();
+    h.planner.add('Other');
+    await t.pumpAndSettle();
+    expect(h.device.scheduled.single.title, 'Rent');
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../design/theme.dart';
@@ -21,6 +23,18 @@ class _TikoAppState extends State<TikoApp> {
   late final _sync = PhoneSync(widget.deps);
 
   late final AppLifecycleListener _lifecycle;
+  Timer? _midnight;
+
+  /// Redraws when the date changes under an open app.
+  void _awaitMidnight() {
+    _midnight?.cancel();
+    final now = deps.store.clock();
+    final next = DateTime(now.year, now.month, now.day + 1);
+    _midnight = Timer(next.difference(now) + const Duration(seconds: 1), () {
+      deps.store.touch();
+      _awaitMidnight();
+    });
+  }
 
   Deps get deps => widget.deps;
 
@@ -57,15 +71,18 @@ class _TikoAppState extends State<TikoApp> {
       onResume: () {
         // The day may have changed while away.
         deps.store.touch();
-        _sync.run();
+        // A sleeping phone does not count down.
+        _awaitMidnight();
         deps.snapshots?.takeIfDue();
       },
     );
+    _awaitMidnight();
     _sync.run();
   }
 
   @override
   void dispose() {
+    _midnight?.cancel();
     deps.store.removeListener(_restyle);
     deps.store.removeListener(_sync.run);
     _look.dispose();

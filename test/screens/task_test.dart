@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tiko/domain/repeat.dart';
 import 'package:tiko/tasks/notes_view.dart';
 
@@ -126,5 +127,77 @@ void main() {
     await tapAndSettle(t, text('Undo'));
     expect(h.planner.task(later.id), isNotNull);
     expect(has('changed since'), findsOneWidget);
+  });
+
+  test('TSK-10 a late repeating task moves past today', () {
+    final daily = h.planner.add(
+      'Water',
+      date: DateTime(2026, 12, 23),
+      repeat: const Repeat(unit: RepeatUnit.day),
+    );
+    final monthly = h.planner.add(
+      'Rent',
+      date: DateTime(2026, 8, 31),
+      repeat: const Repeat(unit: RepeatUnit.month),
+    );
+    h.planner.completeAll([daily.id, monthly.id]);
+    expect(h.planner.task(daily.id)!.date, DateTime(2026, 12, 29));
+    // The 31st is remembered through the short months passed over.
+    expect(h.planner.task(monthly.id)!.date, DateTime(2026, 12, 31));
+  });
+
+  testWidgets('TSK-11 an overdue task can be given a picked date', (t) async {
+    h.planner.add('Old', date: DateTime(2026, 12, 1));
+    await h.start(t);
+    await tapAndSettle(t, key('tab-Search'));
+    await t.enterText(find.byType(TextField), 'Old');
+    await t.pumpAndSettle();
+    await tapAndSettle(t, text('Old').last);
+    await tapAndSettle(t, text('When'));
+    await tapAndSettle(t, text('Pick a date'));
+    expect(t.takeException(), isNull);
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+  });
+
+  testWidgets('TSK-12 typed notes are not thrown away', (t) async {
+    final task = h.planner.add('Trip', date: h.today);
+    await h.start(t);
+    await tapAndSettle(t, text('Trip'));
+    await tapAndSettle(t, text('Add notes'));
+    await t.enterText(key('notes'), 'Passport');
+    await t.tapAt(const Offset(10, 10));
+    await t.pumpAndSettle();
+    expect(key('notes'), findsOneWidget);
+    await back(t);
+    expect(text('Discard what you typed?'), findsOneWidget);
+    await tapAndSettle(t, text('Keep editing'));
+    await tapAndSettle(t, text('Save'));
+    expect(h.planner.task(task.id)!.notes, 'Passport');
+  });
+
+  testWidgets('REM-5 says when a reminder cannot ring', (t) async {
+    h.device.accept = false;
+    h.planner.add('Call', date: h.today);
+    await h.start(t);
+    await tapAndSettle(t, text('Call'));
+    await tapAndSettle(t, text('Remind me'));
+    await tapAndSettle(t, text('Evening'));
+    expect(has('will not ring'), findsOneWidget);
+    await back(t);
+    await tapAndSettle(t, key('add'));
+    await tapAndSettle(t, key('pill-remind'));
+    await tapAndSettle(t, text('Evening'));
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: has('will not ring'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  test('TSK-4 a damaged repeat still moves forward', () {
+    final r = Repeat.fromDoc({'unit': 'day', 'every': 0});
+    expect(r.next(DateTime(2026, 1, 1)), DateTime(2026, 1, 2));
   });
 }

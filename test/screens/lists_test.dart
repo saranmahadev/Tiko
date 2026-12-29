@@ -87,4 +87,16 @@ void main() {
     await tapAndSettle(t, text('Done'));
     expect(text('0 found'), findsOneWidget);
   });
+
+  testWidgets('LST-6 deleting a list can be undone', (t) async {
+    h.planner.addList('Work');
+    await h.start(t);
+    await tapAndSettle(t, key('tab-Lists'));
+    await tapAndSettle(t, text('Work'));
+    await tapAndSettle(t, tip('Rename or delete list'));
+    await tapAndSettle(t, text('Delete list'));
+    await tapAndSettle(t, text('Delete'));
+    await tapAndSettle(t, text('Undo'));
+    expect(h.planner.lists().single.name, 'Work');
+  });
 }

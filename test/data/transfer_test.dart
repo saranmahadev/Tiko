@@ -117,4 +117,16 @@ void main() {
     expect(parseImport('PK\u0003\u0004\u0000\u0000stuff'), isEmpty);
     expect(parseImport(''), isEmpty);
   });
+
+  testWidgets('DTA-11 an unknown priority does not break a screen', (t) async {
+    applyImport(
+      h.planner,
+      parseImport(
+        '{"task":[{"id":"a","title":"Odd","priority":9,"date":"2026-12-28"}]}',
+      ),
+    );
+    await h.start(t);
+    await tapAndSettle(t, text('Odd'));
+    expect(t.takeException(), isNull);
+  });
 }

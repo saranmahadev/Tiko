@@ -1,7 +1,7 @@
 # Your data
 
 - [x] DTA-1 An encrypted backup restores everything, attachments included
-- [x] DTA-2 A restore asks first and keeps what was there
+- [x] DTA-2 A restore asks first and keeps what was there; if it cannot keep it, nothing changes
 - [x] DTA-3 Export to JSON, CSV, Markdown and ICS
 - [x] DTA-4 Import from Todoist, TickTick, Microsoft To Do, ICS, plain lists and our own exports, as one step
 - [x] DTA-5 Delete everything asks for the word

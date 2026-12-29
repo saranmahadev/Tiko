@@ -68,4 +68,15 @@ void main() {
     expect(text('Tomorrow job'), findsOneWidget);
     expect(dayKey(h.today), '2026-12-29');
   });
+
+  testWidgets('TDY-5 the day turns over while the app is open', (t) async {
+    h.now = DateTime(2026, 12, 28, 23, 59);
+    h.planner.add('For tomorrow', date: DateTime(2026, 12, 29));
+    await h.start(t);
+    expect(text('For tomorrow'), findsNothing);
+    h.now = DateTime(2026, 12, 29, 0, 1);
+    await t.pump(const Duration(minutes: 2));
+    await t.pumpAndSettle();
+    expect(text('For tomorrow'), findsOneWidget);
+  });
 }

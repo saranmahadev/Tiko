@@ -82,4 +82,30 @@ void main() {
     await answer('1234');
     expect(h.store.setting('lock.pin'), isEmpty);
   });
+
+  testWidgets('LCK-4 locking clears messages that name tasks', (t) async {
+    h.planner.add('Private thing', date: h.today);
+    await h.deps.lock.setPin('1234');
+    h.store.setSetting('lock.after', '0');
+    await h.start(t);
+    for (final d in ['1', '2', '3', '4']) {
+      await tapAndSettle(t, key('pad-$d'));
+    }
+    await tapAndSettle(t, key('pad-unlock'));
+    await tapAndSettle(t, key('check-Private thing'));
+    expect(has('Private thing'), findsWidgets);
+    await awayAndBack(t, () {});
+    expect(has('Private thing'), findsNothing);
+  });
+
+  test('LCK-5 the wait after wrong PINs survives a restart', () async {
+    await h.deps.lock.setPin('1234');
+    for (var i = 0; i < 5; i++) {
+      expect(await h.deps.lock.attempt('0000'), PinResult.wrong);
+    }
+    final restarted = Harness.over(h.db)..now = h.now;
+    expect(await restarted.deps.lock.attempt('1234'), PinResult.wait);
+    restarted.now = h.now.add(const Duration(seconds: 31));
+    expect(await restarted.deps.lock.attempt('1234'), PinResult.right);
+  });
 }

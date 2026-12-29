@@ -142,4 +142,14 @@ void main() {
     h.store.undo();
     expect(p.inList(list.id), hasLength(1));
   });
+
+  test('DTA-9 attachments stop at 50 MB in total', () {
+    final task = h.planner.add('Big');
+    final nine = Uint8List(9 * 1024 * 1024);
+    for (var i = 0; i < 5; i++) {
+      h.planner.attach(task.id, 'f$i', nine);
+    }
+    expect(h.planner.roomFor(nine.length), isFalse);
+    expect(() => h.planner.attach(task.id, 'f5', nine), throwsArgumentError);
+  });
 }

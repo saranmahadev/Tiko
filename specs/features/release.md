@@ -7,3 +7,4 @@
 - [?] REL-5 The real app runs on a device
 - [x] REL-6 Lower layers of the code never import higher ones
 - [x] REL-7 Neither cloud backup nor phone transfer copies data that the other phone could not open
+- [x] REL-8 Every request the app makes of Android has an answer there

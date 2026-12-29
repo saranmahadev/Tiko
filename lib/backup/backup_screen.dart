@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,9 @@ import '../domain/day.dart';
 import '../domain/edit.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
+
+const _noRoom =
+    'The phone is too full to keep a copy first, so nothing was changed.';
 
 /// Backup, export, import and delete.
 class BackupScreen extends StatelessWidget {
@@ -80,8 +84,11 @@ class BackupScreen extends StatelessWidget {
       )) {
         return;
       }
-      await deps.snapshots?.keepCurrent();
-      applyBackup(deps.store, backup);
+      if (!context.mounted) return;
+      await busy(context, 'Restoring', () async {
+        await deps.snapshots?.keepCurrent();
+        applyBackup(deps.store, backup);
+      }());
       if (!context.mounted) return;
       say(context, 'Restored');
       if (deps.planner.tasks().any((t) => !t.done && t.remindAt != null)) {
@@ -90,6 +97,9 @@ class BackupScreen extends StatelessWidget {
     } on BackupError catch (e) {
       deps.cues.play(Cue.error);
       if (context.mounted) say(context, e.message);
+    } on FileSystemException {
+      deps.cues.play(Cue.error);
+      if (context.mounted) say(context, _noRoom);
     }
   }
 
@@ -292,11 +302,14 @@ class SnapshotList extends StatelessWidget {
                     )) {
                       return;
                     }
+                    if (!context.mounted) return;
                     try {
-                      await snapshots.restore(name);
+                      await busy(context, 'Restoring', snapshots.restore(name));
                       if (context.mounted) say(context, 'Restored');
                     } on BackupError catch (e) {
                       if (context.mounted) say(context, e.message);
+                    } on FileSystemException {
+                      if (context.mounted) say(context, _noRoom);
                     }
                   },
                 ),

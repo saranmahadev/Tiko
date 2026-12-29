@@ -1,10 +1,19 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tiko/data/backup.dart';
 import 'package:tiko/data/vault.dart';
 
 import '../support/harness.dart';
+
+/// A phone with no room left.
+class _FullVault extends MemoryVault {
+  @override
+  Future<void> write(String name, Uint8List bytes) =>
+      throw const FileSystemException('No space left');
+}
 
 Future<void> yourData(WidgetTester t) async {
   await tapAndSettle(t, tip('Settings'));
@@ -95,5 +104,26 @@ void main() {
       await t.pump(const Duration(seconds: 6));
       await t.pumpAndSettle();
     }
+  });
+
+  testWidgets('DTA-2 a restore that cannot keep a copy changes nothing', (
+    t,
+  ) async {
+    h.useSnapshots(Snapshots(h.store, _FullVault(), '0' * 64));
+    final other = Harness()..planner.add('From the backup');
+    h.device.picked = await t.runAsync(
+      () => makeBackup(other.store, 'passphrase', rounds: 2),
+    );
+    h.planner.add('Here already');
+    await h.start(t);
+    await tapAndSettle(t, tip('Settings'));
+    await tapAndSettle(t, text('Backup and restore'));
+    await tapAndSettle(t, text('Restore a backup'));
+    await t.enterText(key('ask'), 'passphrase');
+    await tapAndSettle(t, text('OK'));
+    await tapAndSettle(t, text('Replace'));
+    expect(t.takeException(), isNull);
+    expect(has('nothing was changed'), findsOneWidget);
+    expect(h.planner.tasks().single.title, 'Here already');
   });
 }

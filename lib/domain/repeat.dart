@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'day.dart';
 
 enum RepeatUnit { day, week, month, year }
@@ -14,7 +16,8 @@ class Repeat {
 
   factory Repeat.fromDoc(Map<String, dynamic> d) => Repeat(
     unit: RepeatUnit.values.byName(d['unit'] as String),
-    every: d['every'] as int? ?? 1,
+    // Less than one would never move on.
+    every: max(d['every'] as int? ?? 1, 1),
     anchorDay: d['anchorDay'] as int?,
   );
 

@@ -33,12 +33,6 @@ String shortDay(DateTime d, DateTime today) => switch (daysBetween(today, d)) {
         '${d.year == today.year ? '' : ' ${d.year}'}',
 };
 
-String minutes(int m) => m < 60
-    ? '${m}m'
-    : m % 60 == 0
-    ? '${m ~/ 60}h'
-    : '${m ~/ 60}h ${m % 60}m';
-
 String clockText(int minuteOfDay) =>
     '${(minuteOfDay ~/ 60).toString().padLeft(2, '0')}:'
     '${(minuteOfDay % 60).toString().padLeft(2, '0')}';

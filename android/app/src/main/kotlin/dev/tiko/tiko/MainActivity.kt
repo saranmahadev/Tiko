@@ -240,6 +240,8 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 runOnUiThread { result.success(answer) }
+            } catch (e: OutOfMemoryError) {
+                runOnUiThread { result.error("file", "That file is too large", null) }
             } catch (e: TooLarge) {
                 runOnUiThread { result.error("file", "That file is too large", null) }
             } catch (e: Exception) {
