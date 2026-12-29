@@ -17,6 +17,7 @@ A clean-up and hardening pass before a public release.
 - The wait after wrong PINs survives a restart, and locking clears messages that name tasks.
 - Phone-to-phone transfer no longer copies data the new phone could not open.
 - Deleting a list can be undone.
+- Today turns over at midnight, and a restore on a full phone says why it stopped.
 
 ## 2.0.0 Simpler
 - New screens: a floating bar for Today, Plan, Add, Lists and Search.
