@@ -6,8 +6,10 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=${TIKO_LINUX_DIR:-/tmp/tiko-linux}
 mkdir -p "$work"
-# Files removed from the project must not linger in the copy.
-rm -rf "$work/lib" "$work/test" "$work/integration_test"
+# Files removed from the project must not linger in the copy. Only the Linux
+# runner and the build caches are worth keeping.
+find "$work" -mindepth 1 -maxdepth 1 \
+  ! -name linux ! -name build ! -name .dart_tool -exec rm -rf {} +
 (cd "$root" && tar --exclude=./build --exclude=./.dart_tool --exclude=./android/.gradle --exclude=./.git -cf - .) |
   tar -xf - -C "$work"
 cd "$work"
