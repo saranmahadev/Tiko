@@ -9,6 +9,7 @@ Each roadmap phase is a release. Built on 28 December 2026; none has been tried 
 - Plan is one week list with a month view; Plan my day and Catch up are single screens.
 - A welcome screen with moving rows of features.
 - A layered dark theme and a number pad for the PIN.
+- A new logo in the style of Moment's: a tick ringed by five dots on a pane of glass, on the icon, launch screen and welcome.
 - Removed: focus, habits, routines, journal, insights, goals, reviews, board, matrix, timeline, table, time blocking, events, countdowns, templates, saved views, custom fields, sections, milestones, tags, estimates, spaces, command palette, bulk add, rewards, keyboard shortcuts, custom swipes, compact lists, week start and snooze options. Their data stays in the database and in backups.
 
 ## 1.0.0 First stable release

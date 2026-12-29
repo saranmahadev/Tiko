@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../data/planner.dart';
+import '../design/logo.dart';
 import '../design/theme.dart';
 import '../domain/day.dart';
 import '../ui/kit.dart';
@@ -65,15 +66,7 @@ class _WelcomeState extends State<Welcome> {
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
       child: Row(
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: tone.onHero,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Icon(Icons.check, size: 38, color: tone.hero),
-          ),
+          const Logo(size: 64),
           const SizedBox(width: 16),
           Expanded(
             child: Column(

@@ -15,4 +15,5 @@ Purpose: fewer screens, each obvious. Follows the "Tiko, simpler" design. Focus,
 - [x] SIM-11 Search finds by words and filter chips
 - [x] SIM-12 Settings holds only reminders, look, sound, privacy and data
 - [x] SIM-13 Removed features have no way in, and their data survives a backup
+- [x] SIM-15 The logo, a tick ringed by five dots on glass over grey orbs after the Moment logo, is on the icon, launch screen and Welcome
 - [?] SIM-14 The new screens feel right on a phone, in light and dark

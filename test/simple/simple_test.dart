@@ -1,9 +1,11 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tiko/data/backup.dart';
 import 'package:tiko/data/planner.dart';
+import 'package:tiko/design/logo.dart';
 import 'package:tiko/design/theme.dart';
 import 'package:tiko/settings/welcome.dart';
 
@@ -330,5 +332,23 @@ void main() {
     await t.runAsync(() => restoreBackup(other, file!, 'horse staple'));
     expect(other.all('habit'), hasLength(1));
     expect(other.all('journal'), hasLength(1));
+  });
+
+  testWidgets('SIM-15 the logo is on Welcome, the icon and launch', (t) async {
+    await welcome(t, still: true);
+    expect(find.byType(Logo), findsOneWidget);
+    String res(String f) =>
+        File('android/app/src/main/res/$f').readAsStringSync();
+    expect(
+      res('drawable/ic_launcher_foreground.xml'),
+      contains('M208,262L244,298L328,196'),
+    );
+    expect(
+      res('mipmap-anydpi-v26/ic_launcher.xml'),
+      contains('ic_launcher_monochrome'),
+    );
+    for (final f in ['values-v31', 'values-night-v31']) {
+      expect(res('$f/styles.xml'), contains('windowSplashScreenBackground'));
+    }
   });
 }

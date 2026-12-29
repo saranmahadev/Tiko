@@ -1,0 +1,18 @@
+<!-- Written by tool/make_logo.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group android:scaleX="0.6667" android:scaleY="0.6667" android:pivotX="256" android:pivotY="256">
+        <path android:pathData="M241.0,148.0a15,15 0,1 0,30,0a15,15 0,1 0,-30,0" android:fillColor="#111111" />
+        <path android:pathData="M334.5,310.0a15,15 0,1 0,30,0a15,15 0,1 0,-30,0" android:fillColor="#111111" />
+        <path android:pathData="M241.0,364.0a15,15 0,1 0,30,0a15,15 0,1 0,-30,0" android:fillColor="#111111" />
+        <path android:pathData="M147.5,310.0a15,15 0,1 0,30,0a15,15 0,1 0,-30,0" android:fillColor="#111111" />
+        <path android:pathData="M147.5,202.0a15,15 0,1 0,30,0a15,15 0,1 0,-30,0" android:fillColor="#111111" />
+        <path android:pathData="M208,262L244,298L328,196" android:strokeColor="#111111"
+            android:strokeWidth="34" android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
