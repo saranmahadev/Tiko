@@ -16,9 +16,22 @@ class Store extends ChangeNotifier {
   Store(this.db, {DateTime Function()? clock, String Function()? newId})
     : clock = clock ?? DateTime.now,
       newId = newId ?? _randomId {
+    _load();
+  }
+
+  void _load() {
     for (final (kind, id, data) in db.all()) {
       (_docs[kind] ??= {})[id] = jsonDecode(data) as Doc;
     }
+  }
+
+  /// Reads everything again, after another copy of the app wrote to it.
+  void reload() {
+    _docs.clear();
+    _derived.clear();
+    _undo.clear();
+    _load();
+    notifyListeners();
   }
 
   final SqliteDb db;

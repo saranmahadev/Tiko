@@ -23,6 +23,8 @@ class SqliteDb {
     if (!KeyStore.isValid(key)) throw ArgumentError('not a database key');
     final db = sqlite3.open(path);
     db.execute("PRAGMA key = '$key'");
+    // The app and its background copy may write at nearly the same moment.
+    db.execute('PRAGMA busy_timeout = 3000');
     if (db.select('PRAGMA cipher').isEmpty) {
       db.close();
       throw StateError('no active cipher: the sqlite3mc build is not in use');

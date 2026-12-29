@@ -46,6 +46,10 @@ android {
         }
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     buildTypes {
         release {
             // Without a key the APK is debug-signed: fine to try, not to ship.
@@ -64,4 +68,18 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Draws the home screen widgets on the JVM; see docs/ARCHITECTURE.md.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.15.1")
+}
+
+// The Android runtime the widget test draws with is fetched when it runs, not
+// by Gradle. -ProbolectricRepo=<url> reads it from a mirror of Maven Central.
+tasks.withType<Test>().configureEach {
+    (project.findProperty("robolectricRepo") as String?)?.let {
+        systemProperty("robolectric.dependency.repo.url", it)
+    }
 }

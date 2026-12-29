@@ -25,3 +25,6 @@ jobs:
       - run: scripts/spec_check.sh
       - run: flutter build apk --release
       - run: scripts/check_apk_permissions.sh build/app/outputs/flutter-apk/app-release.apk
+      - name: Draw the widgets
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest

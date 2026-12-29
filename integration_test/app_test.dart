@@ -30,7 +30,7 @@ void main() {
     final device = AndroidDevice();
     debugPrint('E2E: start');
     await device.schedule(const []);
-    await device.updateWidget(const ['One']);
+    await device.updateWidgets('{}');
     await device.setSecure(false);
     await device.biometricsAvailable();
     await device.takeLaunchAction();

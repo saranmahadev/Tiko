@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/deps.dart';
 import '../capture/add_sheet.dart';
 import '../design/theme.dart';
+import '../domain/day.dart';
 import '../domain/edit.dart';
 import '../lists/lists_screen.dart';
 import '../plan/plan_screen.dart';
 import '../search/search_screen.dart';
+import '../tasks/task_screen.dart';
 import '../today/today_screen.dart';
+import '../ui/common.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.deps});
@@ -55,6 +60,19 @@ class _AppShellState extends State<AppShell> {
       setState(() => _tab = 0);
     } else if (action == 'add') {
       _add();
+    } else if (action == 'plan') {
+      setState(() => _tab = 1);
+    } else if (action == 'add:tomorrow') {
+      showAddSheet(
+        context,
+        widget.deps,
+        day: addDays(widget.deps.planner.today, 1),
+      );
+    } else if (action.startsWith('task:')) {
+      final id = action.substring('task:'.length);
+      if (widget.deps.planner.task(id) != null) {
+        unawaited(push(context, TaskScreen(deps: widget.deps, id: id)));
+      }
     } else if (action.startsWith('share:')) {
       _add(action.substring('share:'.length));
     }

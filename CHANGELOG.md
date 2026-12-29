@@ -2,6 +2,11 @@
 
 Each roadmap phase is a release. Built on 28 December 2026; none has been tried on a phone yet.
 
+## 2.2.0 Widgets
+- Eight home screen widgets replace the text box: Today, One list, Week, Next up, Left today, Quick add, Overdue and Add, in light and dark.
+- Tasks can be ticked, and late ones moved to today, from the home screen without opening Tiko.
+- Widgets turn over at midnight. With a PIN set they show counts only, and what they hold is now encrypted.
+
 ## 2.1.0 Stabilised
 A clean-up and hardening pass before a public release.
 - Removed all that 2.0 left behind: edit history, the stored records and code of removed features, and unused sounds.

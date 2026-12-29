@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg_hero" android:contentDescription="@string/add_task">
+    <ImageView android:layout_gravity="center" android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/w_ic_plus" android:importantForAccessibility="no" android:tint="@color/w_on" />
+</FrameLayout>

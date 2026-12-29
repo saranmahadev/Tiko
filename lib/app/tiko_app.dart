@@ -9,6 +9,7 @@ import '../shell/app_shell.dart';
 import 'cues.dart';
 import 'deps.dart';
 import 'sync.dart';
+import 'widget_actions.dart';
 
 class TikoApp extends StatefulWidget {
   const TikoApp({super.key, required this.deps});
@@ -62,6 +63,7 @@ class _TikoAppState extends State<TikoApp> {
     deps.store.addListener(_restyle);
     deps.store.addListener(_sync.run);
     deps.listen();
+    deps.device.onWidgets(_tapped, deps.store.reload);
     // After the first frame, so starting up is not slowed by the copy.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => deps.snapshots?.takeIfDue(),
@@ -73,11 +75,20 @@ class _TikoAppState extends State<TikoApp> {
         deps.store.touch();
         // A sleeping phone does not count down.
         _awaitMidnight();
+        _tapped();
         deps.snapshots?.takeIfDue();
       },
     );
     _awaitMidnight();
-    _sync.run();
+    // What was tapped while the app was closed.
+    _tapped();
+  }
+
+  /// Also the way Android asks for a redraw, as at midnight.
+  Future<void> _tapped() async {
+    // The widget may already show the tap, so send what really happened.
+    if (await applyWidgetActions(deps)) _sync.forget();
+    deps.store.touch();
   }
 
   @override

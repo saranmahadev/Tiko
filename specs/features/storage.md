@@ -11,3 +11,4 @@ Purpose: everything stays on the phone, encrypted, and nothing is half saved.
 - [x] STO-7 With 10,000 tasks, what screens ask and what bulk actions do stays quick
 - [x] STO-8 Slow key work and large encryption run off the UI thread and still work
 - [x] STO-9 A write that fails, including an undo, leaves memory and database as they were
+- [x] STO-10 A change written by the background copy is read by the open app

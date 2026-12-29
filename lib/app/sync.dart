@@ -1,12 +1,18 @@
+import 'dart:convert';
+
+import '../data/widget_data.dart';
 import '../domain/reminders.dart';
 import 'deps.dart';
 
-/// Keeps notifications and the widget in step with the data.
+/// Keeps notifications and the widgets in step with the data.
 class PhoneSync {
   PhoneSync(this.deps);
 
   final Deps deps;
   String? _sent;
+
+  /// Sends everything again next time.
+  void forget() => _sent = null;
 
   Future<void> run() async {
     final store = deps.store;
@@ -23,18 +29,16 @@ class PhoneSync {
       if (store.setting('digest') == 'yes')
         ...digests(planner.tasks(), store.clock()),
     ];
-    final lines = locked
-        ? <String>[]
-        : [for (final t in planner.dueToday().take(5)) t.title];
+    final widgets = jsonEncode(widgetData(planner, locked: locked));
     final state = [
       for (final n in next) '${n.id}${n.at}${n.title}${n.body}',
-      ...lines,
+      widgets,
     ].join('\n');
     if (state == _sent) return;
     _sent = state;
     try {
       await deps.device.schedule(next);
-      await deps.device.updateWidget(lines);
+      await deps.device.updateWidgets(widgets);
     } catch (_) {
       // The phone refused; the next change tries again.
       _sent = null;

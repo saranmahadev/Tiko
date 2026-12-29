@@ -36,7 +36,17 @@ abstract class Device {
 
   /// Replaces whatever was scheduled before.
   Future<void> schedule(List<Notice> all);
-  Future<void> updateWidget(List<String> lines);
+  Future<void> updateWidgets(String data);
+
+  /// What was tapped on the widgets and is still to be done, once.
+  Future<List<String>> takeWidgetActions();
+
+  /// Calls [handler] when a widget is tapped while the app is running, and
+  /// [reload] when the data was changed behind its back.
+  void onWidgets(Future<void> Function() handler, void Function() reload);
+
+  /// Tells Android the background work is finished.
+  Future<void> widgetDone();
 
   /// What a shortcut, widget, tile or share asked for, once.
   Future<String?> takeLaunchAction();
@@ -102,8 +112,19 @@ class AndroidDevice implements Device {
     ],
   });
   @override
-  Future<void> updateWidget(List<String> lines) =>
-      _channel.invokeMethod('updateWidget', {'lines': lines.join('\n')});
+  Future<void> updateWidgets(String data) =>
+      _channel.invokeMethod('updateWidgets', {'data': data});
+  @override
+  Future<List<String>> takeWidgetActions() async =>
+      await _channel.invokeListMethod<String>('takeWidgetActions') ?? const [];
+  @override
+  void onWidgets(Future<void> Function() handler, void Function() reload) =>
+      _channel.setMethodCallHandler((call) async {
+        if (call.method == 'widgetActions') await handler();
+        if (call.method == 'reload') reload();
+      });
+  @override
+  Future<void> widgetDone() => _channel.invokeMethod('widgetDone');
   @override
   Future<String?> takeLaunchAction() =>
       _channel.invokeMethod<String>('takeLaunchAction');

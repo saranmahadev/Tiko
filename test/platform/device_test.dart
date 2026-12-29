@@ -36,6 +36,7 @@ void main() {
         'pickFile' => {'name': 'a.txt', 'bytes': Uint8List(1)},
         'openFile' => Uint8List(1),
         'takeLaunchAction' => 'add',
+        'takeWidgetActions' => ['done:a'],
         _ => true,
       };
     });
@@ -51,15 +52,32 @@ void main() {
     expect((await d.pickFile())!.$1, 'a.txt');
     expect(await d.requestNotifications(), isTrue);
     await d.schedule([Notice(1, DateTime(2027), 't', 'b')]);
-    await d.updateWidget(['line']);
+    await d.updateWidgets('{}');
+    expect(await d.takeWidgetActions(), ['done:a']);
+    await d.widgetDone();
     expect(await d.takeLaunchAction(), 'add');
 
-    final kotlin = File(
-      'android/app/src/main/kotlin/dev/tiko/tiko/MainActivity.kt',
-    ).readAsStringSync();
-    expect(asked, hasLength(12));
+    final kotlin = Directory('android/app/src/main/kotlin/dev/tiko/tiko')
+        .listSync()
+        .map((f) => File(f.path).readAsStringSync())
+        .join();
+    expect(asked, hasLength(14));
     for (final method in asked) {
       expect(kotlin, contains('"$method" ->'), reason: method);
     }
+  });
+
+  testWidgets('WGT-5 Android can report a tap to the running app', (t) async {
+    var applied = 0;
+    var reloaded = 0;
+    AndroidDevice().onWidgets(() async => applied++, () => reloaded++);
+    for (final method in ['widgetActions', 'reload']) {
+      await t.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'tiko/device',
+        const StandardMethodCodec().encodeMethodCall(MethodCall(method)),
+        (_) {},
+      );
+    }
+    expect((applied, reloaded), (1, 1));
   });
 }

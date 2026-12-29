@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_card">#181818</color>
+    <color name="w_ink">#FFFFFF</color>
+    <color name="w_muted">#ABABAB</color>
+    <color name="w_line">#2E2E2E</color>
+    <color name="w_soft">#242424</color>
+    <color name="w_hero">#FFFFFF</color>
+    <color name="w_on">#111111</color>
+    <color name="w_heromuted">#666666</color>
+    <color name="w_edge">#D6D6D6</color>
+</resources>

@@ -6,7 +6,9 @@ class FakeDevice implements Device {
   final saved = <String, Uint8List>{};
   Uint8List? picked;
   List<Notice> scheduled = [];
-  List<String> widgetLines = [];
+  String widgets = '';
+  final actions = <String>[];
+  Future<void> Function()? widgetTapped;
   String? launch;
   bool secure = false;
   bool biometrics = false;
@@ -64,7 +66,19 @@ class FakeDevice implements Device {
   }
 
   @override
-  Future<void> updateWidget(List<String> lines) async => widgetLines = lines;
+  Future<void> updateWidgets(String data) async => widgets = data;
+  @override
+  Future<List<String>> takeWidgetActions() async {
+    final taken = [...actions];
+    actions.clear();
+    return taken;
+  }
+
+  @override
+  void onWidgets(Future<void> Function() handler, void Function() reload) =>
+      widgetTapped = handler;
+  @override
+  Future<void> widgetDone() async {}
   @override
   Future<String?> takeLaunchAction() async {
     final a = launch;

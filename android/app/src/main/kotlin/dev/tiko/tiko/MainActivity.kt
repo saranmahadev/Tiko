@@ -33,6 +33,7 @@ class MainActivity : FlutterActivity() {
     private var pendingBytes: ByteArray? = null
     private var pendingNotify: MethodChannel.Result? = null
     private var launchAction: String? = null
+    private var channel: MethodChannel? = null
 
     private val sounds by lazy { Sounds(this) }
 
@@ -88,8 +89,12 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tiko/device")
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
+        Background.app = channel
+        this.channel = channel
+        channel
             .setMethodCallHandler { call, result ->
+                if (handleShared(this, call, result)) return@setMethodCallHandler
                 when (call.method) {
                     "feedback" -> {
                         call.argument<String>("sound")?.let { sounds.play(it) }
@@ -151,20 +156,15 @@ class MainActivity : FlutterActivity() {
                             )
                         }
                     }
-                    "schedule" -> {
-                        Reminders.replace(
-                            this,
-                            call.argument<List<Map<String, Any>>>("notices") ?: emptyList(),
-                        )
-                        result.success(null)
-                    }
-                    "updateWidget" -> {
-                        TodayWidget.update(this, call.argument<String>("lines") ?: "")
-                        result.success(null)
-                    }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        // Another copy of the screen may have taken over meanwhile.
+        if (Background.app === channel) Background.app = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun nameOf(uri: android.net.Uri): String {

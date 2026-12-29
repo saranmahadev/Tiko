@@ -84,11 +84,17 @@ class ReminderReceiver : BroadcastReceiver() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        // Both a restart and an update drop the alarms.
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
-            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
-        ) {
-            Reminders.schedule(context)
+        // Both a restart and an update drop the alarms. A new time or zone
+        // may change the day the widgets show.
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED ->
+                Reminders.schedule(context)
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {}
+            else -> return
+        }
+        if (Widgets.placed(context)) {
+            val pending = goAsync()
+            Background.run(context) { pending.finish() }
         }
     }
 }
