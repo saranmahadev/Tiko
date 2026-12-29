@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tiko/data/planner.dart';
@@ -17,58 +16,17 @@ void main() {
     p = Planner(h.store);
   });
 
-  testWidgets('AND-1 onboarding picks a mode and can add samples', (t) async {
-    await h.start(t, onboarded: false);
-    await tapAndSettle(t, find.text('Get started'));
-    await tapAndSettle(t, key('mode-simple'));
-    await tapAndSettle(t, key('samples'));
-    await tapAndSettle(t, find.text('Continue'));
-    expect(h.store.setting('mode'), 'simple');
-    expect(p.tasks(), isNotEmpty);
-    expect(key('screen-Today'), findsOneWidget);
-  });
-
-  testWidgets('AND-2 simple mode hides planning, focus and insight', (t) async {
-    h.store.setSetting('mode', 'simple');
-    await h.start(t);
-    await tapAndSettle(t, key('tab-Plan'));
-    expect(key('plan-morning'), findsNothing);
-    expect(key('plan-board'), findsNothing);
-    await tapAndSettle(t, key('tab-More'));
-    for (final k in ['focus-timer', 'habits', 'insights', 'year']) {
-      expect(key(k), findsNothing);
-    }
-    expect(key('data'), findsOneWidget);
-  });
-
   testWidgets('AND-3 appearance follows the settings', (t) async {
     await h.start(t);
-    await tapAndSettle(t, key('tab-More'));
-    await tapAndSettle(t, key('settings'));
+    await tapAndSettle(t, find.byTooltip('Settings'));
     await tapAndSettle(t, find.text('Dark'));
     await tapAndSettle(t, key('contrast'));
-    await tapAndSettle(t, key('compact'));
     await tapAndSettle(t, key('motion'));
-    final context = t.element(find.text('Settings'));
+    final context = t.element(find.byType(Scaffold).last);
     final theme = Theme.of(context);
     expect(theme.brightness, Brightness.dark);
     expect(theme.colorScheme.onSurfaceVariant, theme.colorScheme.onSurface);
-    expect(theme.visualDensity, VisualDensity.compact);
     expect(MediaQuery.of(context).disableAnimations, isTrue);
-  });
-
-  testWidgets('AND-4 keys add and move between tabs; rows swipe', (t) async {
-    p.add('Swipe me', {'planned': '2026-12-28'});
-    await h.start(t);
-    await t.drag(find.text('Swipe me'), const Offset(-800, 0));
-    await t.pumpAndSettle();
-    expect(p.tasks().single.planned, DateTime(2026, 12, 29));
-    await t.sendKeyEvent(LogicalKeyboardKey.digit3);
-    await t.pumpAndSettle();
-    expect(key('screen-Lists'), findsOneWidget);
-    await t.sendKeyEvent(LogicalKeyboardKey.keyN);
-    await t.pumpAndSettle();
-    expect(find.text('New task'), findsOneWidget);
   });
 
   testWidgets('AND-5 main screens survive double text and are labelled', (
@@ -86,7 +44,7 @@ void main() {
     t.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     await h.start(t);
-    for (final tab in ['Today', 'Plan', 'Lists', 'More']) {
+    for (final tab in ['Today', 'Plan', 'Lists', 'Search']) {
       await tapAndSettle(t, key('tab-$tab'));
       expect(t.takeException(), isNull, reason: tab);
       await expectLater(t, meetsGuideline(labeledTapTargetGuideline));

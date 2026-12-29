@@ -18,9 +18,7 @@ void main() {
     final h = Harness();
     final p = Planner(h.store);
     await h.start(t, onboarded: false);
-    await tapAndSettle(t, text('Get started'));
-    await tapAndSettle(t, key('mode-simple'));
-    await tapAndSettle(t, text('Continue'));
+    await tapAndSettle(t, key('start'));
     expect(has('Tap + to add'), findsOneWidget);
     for (final title in ['Buy milk', 'Call the bank', 'Fix the tap']) {
       await tapAndSettle(t, key('add'));
@@ -36,48 +34,55 @@ void main() {
     await t.pumpWidget(const SizedBox());
     h.now = DateTime(2026, 12, 29, 8);
     await h.start(t);
-    expect(text('From earlier'), findsOneWidget);
-    expect(text('Call the bank'), findsOneWidget);
+    expect(text('2 overdue'), findsOneWidget);
+    await tapAndSettle(t, key('catch-up'));
+    await tapAndSettle(t, text('Do it today'));
+    await tapAndSettle(t, text('Tomorrow'));
+    expect(text('All caught up'), findsOneWidget);
+    await tapAndSettle(t, text('Back to Today'));
+    expect(p.today(), hasLength(1));
 
     await t.pumpWidget(const SizedBox());
     h.now = DateTime(2027, 1, 5, 8);
     await h.start(t);
+    await tapAndSettle(t, key('catch-up'));
     await tapAndSettle(t, key('all-today'));
-    expect(p.today(evening: false), hasLength(2));
+    await tapAndSettle(t, text('Back to Today'));
+    expect(p.today(), hasLength(2));
     await tapAndSettle(t, key('check-Call the bank'));
     await tapAndSettle(t, key('check-Fix the tap'));
-    expect(text('All done for today.'), findsOneWidget);
+    expect(text('All done for today'), findsOneWidget);
   });
 
-  testWidgets('STB-18 a project from idea to finished', (t) async {
+  testWidgets('STB-18 a list from idea to finished', (t) async {
     final h = Harness();
     final p = Planner(h.store);
     await h.start(t);
     await tapAndSettle(t, key('tab-Lists'));
-    await tapAndSettle(t, find.byTooltip('New project'));
-    await t.enterText(key('ask'), 'Trip');
-    await tapAndSettle(t, text('OK'));
-    await tapAndSettle(t, text('OK'));
+    await tapAndSettle(t, find.byTooltip('New list'));
+    await t.enterText(key('list-name'), 'Trip');
+    await tapAndSettle(t, key('create-list'));
     await tapAndSettle(t, text('Trip'));
-    final project = p.projects().single;
-    p.add('Book train', {'projectId': project.id});
-    p.add('Pack', {'projectId': project.id});
-    await t.pumpAndSettle();
+    for (final title in ['Book train', 'Pack']) {
+      await tapAndSettle(t, key('add-here'));
+      await t.enterText(key('title'), title);
+      await tapAndSettle(t, key('save'));
+    }
     await tapAndSettle(t, text('Book train'));
+    await tapAndSettle(t, text('When'));
     await tapAndSettle(t, text('Today'));
     await back(t);
     await back(t);
     await tapAndSettle(t, key('tab-Today'));
     await tapAndSettle(t, key('check-Book train'));
-    await tapAndSettle(t, key('tab-Lists'));
-    await tapAndSettle(t, text('Search'));
+    await tapAndSettle(t, key('tab-Search'));
     await t.enterText(key('query'), 'pack');
     await t.pumpAndSettle();
     await tapAndSettle(t, text('Pack'));
     await tapAndSettle(t, find.byTooltip('Delete task'));
-    await back(t);
+    await tapAndSettle(t, key('tab-Lists'));
     await tapAndSettle(t, text('Trash'));
-    await tapAndSettle(t, text('Recover'));
+    await tapAndSettle(t, text('Pack'));
     expect(p.tasks().map((x) => x.title).toSet(), {'Book train', 'Pack'});
   });
 }

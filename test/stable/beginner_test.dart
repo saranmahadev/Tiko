@@ -36,8 +36,8 @@ void main() {
   }
 
   Future<void> yourData(WidgetTester t) async {
-    await tapAndSettle(t, key('tab-More'));
-    await tapAndSettle(t, key('data'));
+    await tapAndSettle(t, find.byTooltip('Settings'));
+    await tapAndSettle(t, text('Backup and restore'));
   }
 
   testWidgets('STB-1 a task added from Today stays in sight', (t) async {
@@ -55,11 +55,11 @@ void main() {
     p.add('Post letter', {'planned': '2026-12-27'});
     p.add('Water plants', {'planned': '2026-12-20'});
     await h.start(t);
-    expect(text('From earlier'), findsOneWidget);
-    expect(text('Post letter'), findsOneWidget);
+    expect(text('2 overdue'), findsOneWidget);
+    await tapAndSettle(t, key('catch-up'));
     await tapAndSettle(t, key('all-today'));
-    expect(p.today(evening: false), hasLength(2));
-    expect(p.slipped(), isEmpty);
+    expect(p.today(), hasLength(2));
+    expect(p.overdue(), isEmpty);
   });
 
   testWidgets('STB-3 restore asks and keeps a copy', (t) async {
@@ -69,7 +69,7 @@ void main() {
     p.add('Original');
     await h.start(t);
     await yourData(t);
-    await tapAndSettle(t, text('Save encrypted backup'));
+    await tapAndSettle(t, text('Back up now'));
     await t.enterText(key('ask'), 'horse staple');
     await tapAndSettle(t, text('OK'));
     await t.enterText(key('ask'), 'horse staple');
@@ -77,7 +77,7 @@ void main() {
     p.add('Added later');
     h.device.picked = h.device.saved.values.last;
     Future<void> restore() async {
-      await tapAndSettle(t, text('Restore from backup'));
+      await tapAndSettle(t, text('Restore a backup'));
       await t.enterText(key('ask'), 'horse staple');
       await tapAndSettle(t, text('OK'));
     }
@@ -121,20 +121,6 @@ void main() {
     expect(parseImport('PK\u0003\u0004\u0000\u0000stuff'), isEmpty);
   });
 
-  testWidgets('STB-5 reminders while adding', (t) async {
-    await h.start(t);
-    await tapAndSettle(t, key('add'));
-    await t.enterText(key('title'), 'Ring mum');
-    await tapAndSettle(t, key('remind-At 18:00'));
-    await tapAndSettle(t, key('save'));
-    expect(h.device.scheduled.map((n) => n.at), [DateTime(2026, 12, 28, 18)]);
-    await tapAndSettle(t, text('Ring mum'));
-    await tapAndSettle(t, key('edit'));
-    await tapAndSettle(t, text('Reminders'));
-    await tapAndSettle(t, text('On the planned day, 09:00'));
-    expect(has('will not ring'), findsOneWidget);
-  });
-
   testWidgets('STB-6 typing is not thrown away', (t) async {
     await h.start(t);
     await tapAndSettle(t, key('add'));
@@ -149,44 +135,19 @@ void main() {
     await tapAndSettle(t, key('add'));
     await back(t);
     expect(key('title'), findsNothing);
-    await tapAndSettle(t, key('add'));
-    await tapAndSettle(t, find.byTooltip('Add many at once'));
-    await t.enterText(key('dump'), 'one\ntwo');
-    await back(t);
-    await tapAndSettle(t, text('Discard'));
     final task = p.add('Edit me', {'planned': '2026-12-28'});
     await t.pumpAndSettle();
     await tapAndSettle(t, text('Edit me'));
-    await tapAndSettle(t, key('edit'));
     await t.enterText(key('title'), 'Edited');
     await back(t);
-    await tapAndSettle(t, text('Keep editing'));
-    await tapAndSettle(t, key('save'));
     expect(p.task(task.id)!.title, 'Edited');
-  });
-
-  testWidgets('STB-7 no habits where they cannot be found', (t) async {
-    h.store.setSetting('mode', 'simple');
-    await h.start(t);
-    await tapAndSettle(t, key('add'));
-    await tapAndSettle(t, text('Form'));
-    expect(text('Habit'), findsNothing);
-    await tapAndSettle(t, find.byTooltip('Close'));
-    h.store.setSetting('mode', 'standard');
-    await t.pumpAndSettle();
-    await tapAndSettle(t, key('add'));
-    await tapAndSettle(t, text('Form'));
-    await tapAndSettle(t, text('Habit'));
-    await t.enterText(key('title'), 'Drink water');
-    await tapAndSettle(t, key('save'));
-    expect(text('Added to Habits'), findsOneWidget);
   });
 
   testWidgets('STB-8 the passphrase is typed twice', (t) async {
     p.add('A');
     await h.start(t);
     await yourData(t);
-    await tapAndSettle(t, text('Save encrypted backup'));
+    await tapAndSettle(t, text('Back up now'));
     await t.enterText(key('ask'), 'horse staple');
     await tapAndSettle(t, text('OK'));
     await t.enterText(key('ask'), 'horse stable');
@@ -202,20 +163,14 @@ void main() {
     await tapAndSettle(t, key('save'));
     expect(text('Type what you need to do'), findsOneWidget);
     await tapAndSettle(t, find.byTooltip('Close'));
-    await tapAndSettle(t, text('Keep'));
-    await tapAndSettle(t, key('edit'));
-    await t.enterText(key('title'), '  ');
-    await tapAndSettle(t, key('save'));
-    expect(text('A task needs a title.'), findsOneWidget);
-    await back(t);
-    await tapAndSettle(t, text('Discard'));
-    await back(t);
+    expect(p.tasks().single.title, 'Keep');
     await tapAndSettle(t, key('tab-Lists'));
-    await tapAndSettle(t, find.byTooltip('New project'));
-    await t.enterText(key('ask'), 'Trip');
-    await tapAndSettle(t, text('OK'));
-    await tapAndSettle(t, text('Cancel'));
+    await tapAndSettle(t, find.byTooltip('New list'));
+    await tapAndSettle(t, key('create-list'));
+    expect(text('Give the list a name'), findsOneWidget);
+    await back(t);
     expect(p.projects(), isEmpty);
+    await tapAndSettle(t, key('tab-Today'));
     await yourData(t);
     await tapAndSettle(t, text('Delete everything'));
     await t.enterText(key('ask'), 'delet');
@@ -228,19 +183,15 @@ void main() {
   });
 
   testWidgets('STB-11 one tap destroys nothing', (t) async {
-    h.store.put('countdown', {
-      'id': 'c',
-      'name': 'Holiday',
-      'date': '2027-03-01',
-    });
+    final task = p.add('Keep me', {'planned': '2026-12-28'});
     await h.start(t);
-    await tapAndSettle(t, key('tab-Plan'));
-    await tapAndSettle(t, has('to Holiday'));
-    expect(h.store.all('countdown'), hasLength(1));
-    await tapAndSettle(t, find.byTooltip('Remove countdown Holiday'));
-    expect(h.store.all('countdown'), isEmpty);
-    await tapAndSettle(t, key('tab-More'));
-    await tapAndSettle(t, key('lock'));
+    await tapAndSettle(t, text('Keep me'));
+    await tapAndSettle(t, find.byTooltip('Delete task'));
+    expect(p.trash().single.id, task.id);
+    await tapAndSettle(t, text('Undo'));
+    expect(p.tasks(), hasLength(1));
+    await tapAndSettle(t, find.byTooltip('Settings'));
+    await tapAndSettle(t, text('App lock'));
     await tapAndSettle(t, text('Lock with a PIN'));
     for (var i = 0; i < 2; i++) {
       await t.enterText(key('ask'), '1234');
@@ -266,8 +217,8 @@ void main() {
     expect(has('Next: '), findsOneWidget);
     expect(has('28 Jan'), findsOneWidget);
     await tapAndSettle(t, key('add'));
-    await tapAndSettle(t, key('slot-when'));
-    await tapAndSettle(t, text('Pick date'));
+    await tapAndSettle(t, key('pill-when'));
+    await tapAndSettle(t, text('Pick a date'));
     expect(
       t.widget<DatePickerDialog>(find.byType(DatePickerDialog)).firstDate,
       p.day,
@@ -285,37 +236,13 @@ void main() {
     expect(has('changed since'), findsOneWidget);
   });
 
-  testWidgets('STB-14 plain words and a short Simple screen', (t) async {
-    h.store.setSetting('mode', 'simple');
-    p.add('Plain', {'planned': '2026-12-28'});
-    await h.start(t);
-    await tapAndSettle(t, text('Plain'));
-    expect(key('focus'), findsNothing);
-    expect(text('If-then cue'), findsNothing);
-    expect(text('Attach a file'), findsNothing);
-    await tapAndSettle(t, text('Plain'));
-    await back(t);
-    expect(text('Today'), findsWidgets);
-    expect(key('edit'), findsNothing);
-    await tapAndSettle(t, text('Plain'));
-    await tapAndSettle(t, key('edit'));
-    for (final label in ['Do on', 'Due by', 'Hide until']) {
-      expect(text(label), findsOneWidget);
-    }
-  });
-
   testWidgets('STB-15 Today says what next', (t) async {
     await h.start(t);
     expect(has('Tap + to add'), findsOneWidget);
-    p.add('In the inbox');
-    await t.pumpAndSettle();
-    await tapAndSettle(t, text('1 in your Inbox'));
-    expect(text('In the inbox'), findsWidgets);
-    await back(t);
     p.add('Only', {'planned': '2026-12-28'});
     await t.pumpAndSettle();
     await tapAndSettle(t, key('check-Only'));
-    expect(text('All done for today.'), findsOneWidget);
+    expect(text('All done for today'), findsOneWidget);
   });
 
   testWidgets('STB-16 offers can be taken or dismissed', (t) async {
@@ -362,58 +289,9 @@ void main() {
     p.add('Keep me', {'planned': '2026-12-28'});
     await h.start(t);
     await tapAndSettle(t, key('tab-Plan'));
-    await tapAndSettle(t, key('plan-morning'));
-    await tapAndSettle(t, text('Start the day'));
-    expect(text('Day planned'), findsOneWidget);
+    await tapAndSettle(t, key('plan-day'));
+    await tapAndSettle(t, key('plan-done'));
     expect(text('Undo'), findsNothing);
-  });
-
-  testWidgets('STB-6 looking at a task is not editing it', (t) async {
-    p.add('Look', {'planned': '2026-12-28'});
-    await h.start(t);
-    await tapAndSettle(t, text('Look'));
-    await tapAndSettle(t, key('edit'));
-    await tapAndSettle(t, text('In the evening'));
-    await tapAndSettle(t, text('In the evening'));
-    await t.scrollUntilVisible(
-      text('Reminders'),
-      200,
-      scrollable: find.byType(Scrollable).hitTestable().first,
-    );
-    await tapAndSettle(t, text('Reminders'));
-    await back(t);
-    await back(t);
-    expect(text('Discard what you typed?'), findsNothing);
-    expect(key('edit'), findsOneWidget);
-  });
-
-  testWidgets('STB-6 journal and new habit ask before losing text', (t) async {
-    await h.start(t);
-    await tapAndSettle(t, key('tab-More'));
-    await tapAndSettle(t, key('journal'));
-    await t.enterText(key('entry'), 'A long day');
-    await back(t);
-    expect(text('Discard what you typed?'), findsOneWidget);
-    await tapAndSettle(t, text('Discard'));
-    await tapAndSettle(t, key('habits'));
-    await tapAndSettle(t, text('New habit'));
-    await tapAndSettle(t, find.text('Save habit'));
-    expect(text('Give it a name first.'), findsOneWidget);
-  });
-
-  testWidgets('STB-5 the focus timer rings away from its screen', (t) async {
-    p.add('Essay', {'planned': '2026-12-28'});
-    await h.start(t);
-    await tapAndSettle(t, text('Essay'));
-    await tapAndSettle(t, key('focus'));
-    await tapAndSettle(t, key('start'));
-    expect(h.device.scheduled.single.at, DateTime(2026, 12, 28, 9, 55));
-    await back(t);
-    await back(t);
-    expect(text('A focus timer is running'), findsOneWidget);
-    await tapAndSettle(t, text('A focus timer is running'));
-    await tapAndSettle(t, key('stop'));
-    expect(h.device.scheduled, isEmpty);
   });
 
   test('STB-4 a JSON import keeps parked and leaves dropped', () {
@@ -425,9 +303,9 @@ void main() {
 
   testWidgets('STB-16 samples do not trigger an offer', (t) async {
     await h.start(t, onboarded: false);
-    await tapAndSettle(t, text('Get started'));
     await tapAndSettle(t, key('samples'));
-    await tapAndSettle(t, text('Continue'));
+    await tapAndSettle(t, key('start'));
+    expect(p.tasks(), isNotEmpty);
     expect(key('offer-summary-yes'), findsNothing);
   });
 
@@ -442,5 +320,18 @@ void main() {
     await t.pumpAndSettle();
     expect(key('save').hitTestable(), findsOneWidget);
     expect(t.getBottomLeft(key('save')).dy, lessThanOrEqualTo(390));
+  });
+
+  testWidgets('STB-5 a reminder while adding; a past time is not offered', (
+    t,
+  ) async {
+    await h.start(t);
+    await tapAndSettle(t, key('add'));
+    await t.enterText(key('title'), 'Ring mum');
+    await tapAndSettle(t, key('pill-remind'));
+    expect(text('Morning'), findsNothing);
+    await tapAndSettle(t, text('Evening'));
+    await tapAndSettle(t, key('save'));
+    expect(h.device.scheduled.map((n) => n.at), [DateTime(2026, 12, 28, 18)]);
   });
 }

@@ -28,8 +28,11 @@ void main() {
   late Deps deps;
 
   Future<void> launch(WidgetTester t) async {
+    // The welcome screen never stops moving, so nothing would settle.
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
     db = SqliteDb.encrypted(path, secret);
-    final store = Store(db);
+    final store = Store(db, clock: () => DateTime(2026, 12, 28, 9, 30));
     deps = Deps(
       store: store,
       device: device,
@@ -80,12 +83,12 @@ void main() {
 
   testWidgets('STB-18 the real app from first launch to restore', (t) async {
     await launch(t);
-    await tap(t, text('Get started'));
-    await tap(t, text('Continue'));
+    await tap(t, key('start'));
 
     await tap(t, key('add'));
     await type(t, key('title'), 'Water plants');
-    await tap(t, key('remind-At 18:00'));
+    await tap(t, key('pill-remind'));
+    await tap(t, text('Evening'));
     await tap(t, key('save'));
     expect(text('Water plants'), findsOneWidget);
     expect(device.scheduled, isNotEmpty);
@@ -99,22 +102,31 @@ void main() {
     expect(text('Water plants'), findsOneWidget);
 
     // Save a backup, add more, then restore.
-    await tap(t, key('tab-More'));
-    await tap(t, key('data'));
-    await tap(t, text('Save encrypted backup'));
+    await tap(t, find.byTooltip('Settings'));
+    await tap(t, text('Backup and restore'));
+    await tap(t, key('back-up'));
     await passphrase(t, 'secretpass1');
     await passphrase(t, 'secretpass1');
     expect(device.saved.keys, contains('tiko.backup'));
     deps.planner.add('Added later');
     await t.pumpAndSettle();
     device.picked = device.saved['tiko.backup'];
-    await tap(t, text('Restore from backup'));
+    await tap(t, text('Restore a backup'));
     await passphrase(t, 'secretpass1');
     await tap(t, text('Replace'));
+    // Unlocking the backup takes real time.
+    for (var i = 0; i < 100 && deps.planner.tasks().length > 1; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     expect(deps.planner.tasks().map((x) => x.title), ['Water plants']);
 
     // What was replaced can be brought back from the snapshots.
     await tap(t, text('Daily snapshots'));
+    // The list comes from disk, so give it real time.
+    for (var i = 0; i < 40; i++) {
+      if (text('Before the last restore').evaluate().isNotEmpty) break;
+      await t.pump(const Duration(milliseconds: 100));
+    }
     expect(text('Before the last restore'), findsOneWidget);
     expect(t.takeException(), isNull);
     await quit(t);

@@ -105,8 +105,8 @@ void main() {
   testWidgets('DTA-4 delete everything asks first', (t) async {
     p.add('Old');
     await h.start(t);
-    await tapAndSettle(t, key('tab-More'));
-    await tapAndSettle(t, key('data'));
+    await tapAndSettle(t, find.byTooltip('Settings'));
+    await tapAndSettle(t, find.text('Backup and restore'));
     await tapAndSettle(t, find.text('Delete everything'));
     await t.enterText(key('ask'), 'DELETE');
     await tapAndSettle(t, find.text('OK'));
@@ -126,9 +126,12 @@ void main() {
     expect(find.text('Enter your PIN'), findsOneWidget);
     expect(find.text('Hidden'), findsNothing);
     expect(await t.runAsync(() => lock.check('0000')), isFalse);
-    await t.enterText(key('pin'), '2468');
+    for (final d in '2468'.split('')) {
+      await t.tap(key('pad-$d'));
+    }
+    await t.pump();
     await t.runAsync(() async {
-      await t.tap(key('unlock'));
+      await t.tap(key('pad-unlock'));
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await t.pumpAndSettle();

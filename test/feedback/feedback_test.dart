@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tiko/data/life.dart';
 import 'package:tiko/data/planner.dart';
 import 'package:tiko/domain/cue.dart';
 
@@ -53,11 +52,8 @@ void main() {
     expect(last(), Cue.undo);
     p.delete(b.id);
     expect(last(), Cue.delete);
-    p.snooze(a.id, Snooze.tomorrow);
+    p.move(a.id, null);
     expect(last(), Cue.snooze);
-    final life = Life(h.store);
-    life.mark(life.addHabit('Read'), p.day, 1);
-    expect(last(), Cue.complete);
     await t.pumpAndSettle();
     heard().clear();
     await tapAndSettle(t, key('tab-Plan'));
@@ -68,28 +64,13 @@ void main() {
     expect(heard(), isEmpty);
   });
 
-  testWidgets('FBK-2 focus, drag and a wrong PIN have cues', (t) async {
+  testWidgets('FBK-2 a swipe has its cue', (t) async {
     p.add('Essay', {'planned': '2026-12-28'});
-    p.add('Mail', {'planned': '2026-12-28'});
     await h.start(t);
-    final drag = await t.startGesture(t.getCenter(text('Essay')));
-    await t.pump(const Duration(seconds: 1));
-    expect(heard().last, (null, Cue.pick.touch));
-    await drag.moveBy(const Offset(0, 80));
-    await t.pump();
-    await drag.up();
+    await t.drag(text('Essay'), const Offset(-800, 0));
     await t.pumpAndSettle();
     expect(heard().last, (Cue.drop.sound, Cue.drop.touch));
-    await tapAndSettle(t, text('Essay'));
-    await tapAndSettle(t, key('focus'));
-    await tapAndSettle(t, key('start'));
-    expect(heard().last.$1, Cue.start.sound);
-    h.now = h.now.add(const Duration(minutes: 26));
-    await t.pump(const Duration(seconds: 2));
-    await t.pump(const Duration(seconds: 2));
-    expect(heard().where((c) => c.$1 == Cue.finish.sound), hasLength(1));
-    // Lists drag by long press on Android, by a handle on desktop.
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 
   test('FBK-3 sound and haptics turn off separately', () {
     final deps = h.deps;

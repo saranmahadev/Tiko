@@ -95,7 +95,7 @@ void main() {
   testWidgets('FND-6 the shell switches tabs and has an add button', (t) async {
     await Harness().start(t);
     expect(find.byKey(const Key('add')), findsOneWidget);
-    for (final tab in ['Plan', 'Lists', 'More', 'Today']) {
+    for (final tab in ['Plan', 'Lists', 'Search', 'Today']) {
       await tapAndSettle(t, find.byKey(Key('tab-$tab')));
       expect(find.byKey(Key('screen-$tab')), findsOneWidget);
     }

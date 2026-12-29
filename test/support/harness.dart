@@ -35,6 +35,10 @@ class Harness {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     if (onboarded) store.setSetting('onboarded', 'yes');
+    // The welcome screen never stops moving, so nothing would settle.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(TikoApp(deps: deps));
     await tester.pumpAndSettle();
   }

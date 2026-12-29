@@ -49,13 +49,13 @@ void main() {
     debugPrint('E2E: sounds');
 
     // The app itself, with its encrypted database.
+    // The welcome screen moves forever; keep it still for the test.
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
     await app.main();
     await t.pump(const Duration(seconds: 5));
     debugPrint('E2E: app started');
-    if (find.text('Get started').evaluate().isNotEmpty) {
-      await tap(t, find.text('Get started'));
-      await tap(t, find.text('Continue'));
-    }
+    if (key('start').evaluate().isNotEmpty) await tap(t, key('start'));
     final title = 'Device task ${DateTime.now().millisecondsSinceEpoch}';
     await tap(t, key('add'));
     await until(t, key('title'));
@@ -66,16 +66,10 @@ void main() {
     debugPrint('E2E: added');
     await tap(t, key('check-$title'));
     debugPrint('E2E: done');
-    for (final tab in ['Plan', 'Lists', 'More']) {
+    for (final tab in ['Plan', 'Lists', 'Search', 'Today']) {
       await tap(t, key('tab-$tab'));
     }
-    // The last entry on More can be below the screen.
-    await t.scrollUntilVisible(
-      key('settings'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tap(t, key('settings'));
+    await tap(t, find.byTooltip('Settings'));
     await t.scrollUntilVisible(
       find.text('Sounds'),
       300,

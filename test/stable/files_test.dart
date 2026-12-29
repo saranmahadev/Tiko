@@ -34,9 +34,10 @@ void main() {
     h.device.fileError = 'No app here can choose files';
     h.deps.planner.add('Keep');
     await h.start(t);
-    await tapAndSettle(t, key('tab-More'));
-    await tapAndSettle(t, key('data'));
-    for (final action in ['Restore from backup', 'Import tasks', 'JSON']) {
+    await tapAndSettle(t, find.byTooltip('Settings'));
+    await tapAndSettle(t, text('Backup and restore'));
+    for (final action in ['Restore a backup', 'Import tasks', 'JSON']) {
+      if (action == 'JSON') await tapAndSettle(t, text('Export as a file'));
       await tapAndSettle(t, text(action));
       expect(text('No app here can choose files'), findsOneWidget);
       expect(t.takeException(), isNull);

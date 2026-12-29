@@ -57,7 +57,7 @@ void act(Planner p, Random r) {
     return;
   }
   final t = tasks[r.nextInt(tasks.length)];
-  switch (r.nextInt(9)) {
+  switch (r.nextInt(7)) {
     case 0:
       p.complete(t.id);
     case 1:
@@ -65,20 +65,13 @@ void act(Planner p, Random r) {
     case 2:
       p.delete(t.id);
     case 3:
-      p.skip(t.id);
+      if (p.trash().isNotEmpty) p.recover(p.trash().first.id);
     case 4:
-      p.snooze(t.id, Snooze.values[r.nextInt(Snooze.values.length)]);
+      p.move(t.id, r.nextBool() ? null : p.day);
     case 5:
       p.update(t.id, {'title': title, 'planned': r.nextBool() ? day() : null});
-    case 6:
-      p.editOccurrence(t.id, {'title': title});
-    case 7:
-      p.lowEnergyDay();
     default:
-      p.freshStart({
-        for (final s in p.slipped())
-          s.id: ['today', 'later', 'someday', 'drop'][r.nextInt(4)],
-      });
+      p.addOutline('one\n  two', {'planned': day()});
   }
 }
 
@@ -96,10 +89,10 @@ void main() {
           expect(snapshot(h.store), before, reason: 'undo, seed $seed step $i');
         }
         // Every view of the data must still answer.
-        p.today(evening: false);
-        p.slipped();
+        p.today();
+        p.overdue();
         p.inbox();
-        p.load(p.day);
+        p.log();
         notices(p.tasks(), p.now);
       }
       for (final f in Format.values) {
