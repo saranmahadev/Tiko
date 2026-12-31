@@ -8,6 +8,11 @@ import '../lock/lock_settings.dart';
 import '../ui/common.dart';
 import '../ui/kit.dart';
 
+/// Where site/ is published. The browser opens it; Tiko has no network
+/// permission.
+const _site = 'tiko.saranmahadev.in';
+const _policy = 'tiko.saranmahadev.in/privacy.html';
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.deps});
 
@@ -140,6 +145,18 @@ class SettingsScreen extends StatelessWidget {
               _ => '$days days ago',
             },
             onTap: () => push(context, BackupScreen(deps: deps)),
+          ),
+          Line(
+            'Privacy policy',
+            icon: Icons.policy_outlined,
+            hint: 'At $_site',
+            onTap: () => deps.device.openLink('https://$_policy'),
+          ),
+          Line(
+            'Open-source licences',
+            icon: Icons.description_outlined,
+            onTap: () =>
+                showLicensePage(context: context, applicationName: 'Tiko'),
           ),
         ]),
       ],

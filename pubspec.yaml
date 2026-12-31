@@ -34,6 +34,10 @@ hooks:
 
 flutter:
   uses-material-design: true
+  assets:
+    # The typefaces' licences, shown in Settings.
+    - assets/fonts/OFL.txt
+    - assets/fonts/OpenDyslexic-LICENSE.txt
   fonts:
     - family: OpenDyslexic
       fonts:

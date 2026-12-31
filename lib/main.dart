@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app/licences.dart';
 import 'app/open.dart';
 import 'app/tiko_app.dart';
 
@@ -8,6 +9,7 @@ export 'app/background.dart' show widgetMain;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerAppLicences();
   try {
     final deps = await openDeps();
     deps.planner
