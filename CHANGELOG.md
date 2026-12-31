@@ -2,6 +2,10 @@
 
 Each roadmap phase is a release. Built on 28 December 2026; none has been tried on a phone yet.
 
+## Unreleased
+- Settings links to the privacy policy and lists open-source licences.
+- A site and the Google Play listing, images and bundle build.
+
 ## 2.2.0 Widgets
 - Eight home screen widgets replace the text box: Today, One list, Week, Next up, Left today, Quick add, Overdue and Add, in light and dark.
 - Tasks can be ticked, and late ones moved to today, from the home screen without opening Tiko.

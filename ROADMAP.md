@@ -6,7 +6,8 @@ Built test-first (see [PROCESS.md](PROCESS.md)). What the app does is in [`specs
 - [ ] Walk every `[?]` criterion on a real phone
 - [ ] Make the release signing key and keep a copy (README, Signing)
 - [ ] Settle the application id and licence ([decisions](specs/decisions/0002-open-decisions.md)); the id cannot change once published
-- [ ] Write the store listing and a privacy statement
+- [x] Write the store listing and a privacy statement ([`docs/store`](docs/store/README.md))
+- [ ] Turn on DNS and Pages for tiko.saranmahadev.in, then the Play Console forms and the closed test
 
 ## Later, needs a decision or a device
 | Feature | Why it waits |

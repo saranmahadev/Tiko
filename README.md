@@ -31,6 +31,9 @@ printf 'storeFile=release.jks\nstorePassword=...\nkeyAlias=tiko\nkeyPassword=...
 
 Neither file is committed. The release workflow reads the same values from the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep a copy of the key: losing it means reinstalling.
 
+## Store and site
+[`docs/store`](docs/store/README.md) has the Google Play listing and images, and how `site/` goes online at tiko.saranmahadev.in.
+
 ## Documents
 [`PROCESS.md`](PROCESS.md), [`specs/`](specs/README.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`ROADMAP.md`](ROADMAP.md).
 
