@@ -1,5 +1,6 @@
 name: Release build
-# Manual only. Builds an APK and keeps it as a run artifact; publishes nothing.
+# Manual only. Builds an APK and the bundle Google Play takes, and keeps both
+# as run artifacts; publishes nothing.
 on:
   workflow_dispatch:
 jobs:
@@ -35,6 +36,12 @@ jobs:
       - run: dart run tool/check_manifest.dart
       - run: flutter build apk --release
       - run: scripts/check_apk_permissions.sh build/app/outputs/flutter-apk/app-release.apk
+      - run: flutter build appbundle --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiko-play-bundle
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: tiko-apk
