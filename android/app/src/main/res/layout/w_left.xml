@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="top" android:padding="12dp" android:background="@drawable/w_bg_card" android:clipToOutline="true">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+        <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:id="@+id/ring" android:layout_width="124dp" android:layout_height="124dp" android:max="100" android:indeterminate="false" android:progressDrawable="@drawable/w_ring" android:layout_gravity="center" />
+        <LinearLayout android:orientation="vertical" android:layout_width="wrap_content" android:layout_gravity="center" android:gravity="center" android:layout_height="wrap_content">
+            <TextView android:id="@+id/number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="32sp" android:textColor="@color/w_ink" android:includeFontPadding="false" android:textStyle="bold" />
+            <TextView android:id="@+id/label" android:layout_marginTop="4dp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/w_muted" android:includeFontPadding="false" android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

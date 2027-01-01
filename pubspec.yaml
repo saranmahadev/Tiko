@@ -1,0 +1,56 @@
+name: tiko
+description: "Offline-first personal task manager."
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+version: 2.2.0+18
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+
+  sqlite3: ^3.9.4
+  path: ^1.9.1
+  path_provider: ^2.1.7
+  flutter_secure_storage: ^9.2.0
+  cryptography: ^2.9.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+# Encrypted database: use the SQLite3MultipleCiphers build of sqlite3.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+
+flutter:
+  uses-material-design: true
+  assets:
+    # The typefaces' licences, shown in Settings.
+    - assets/fonts/OFL.txt
+    - assets/fonts/OpenDyslexic-LICENSE.txt
+  fonts:
+    - family: OpenDyslexic
+      fonts:
+        - asset: assets/fonts/opendyslexic-400.ttf
+        - asset: assets/fonts/opendyslexic-700.ttf
+          weight: 700
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/manrope-500.ttf
+          weight: 500
+        - asset: assets/fonts/manrope-600.ttf
+          weight: 600
+        - asset: assets/fonts/manrope-700.ttf
+          weight: 700
+        - asset: assets/fonts/manrope-800.ttf
+          weight: 800

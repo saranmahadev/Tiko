@@ -1,0 +1,30 @@
+<resources>
+    <string name="add_task">Add task</string>
+    <string name="today">Today</string>
+    <string name="open_tiko">Open Tiko</string>
+    <string name="done">Done</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="quick_hint">I need to…</string>
+    <string name="move_today">Move to today</string>
+    <string name="mark_done">Mark as done</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_list">One list</string>
+    <string name="widget_week">Week</string>
+    <string name="widget_next">Next up</string>
+    <string name="widget_left">Left today</string>
+    <string name="widget_quick">Quick add</string>
+    <string name="widget_overdue">Overdue</string>
+    <string name="widget_add">Add</string>
+    <string name="widget_today_about">Today\'s tasks, ready to tick</string>
+    <string name="widget_list_about">A list you choose</string>
+    <string name="widget_week_about">How busy the next seven days are</string>
+    <string name="widget_next_about">The one task to do now</string>
+    <string name="widget_left_about">How many are left today</string>
+    <string name="widget_quick_about">Add a task for today or tomorrow</string>
+    <string name="widget_overdue_about">Move late tasks to today</string>
+    <string name="widget_add_about">Add a task</string>
+    <plurals name="left_today">
+        <item quantity="one">%d left today. Titles stay hidden.</item>
+        <item quantity="other">%d left today. Titles stay hidden.</item>
+    </plurals>
+</resources>

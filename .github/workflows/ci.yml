@@ -1,0 +1,30 @@
+name: CI
+# Pull requests and manual runs only, to spend Actions minutes wisely.
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: true
+      - run: flutter pub get
+      - run: dart format --set-exit-if-changed lib test tool integration_test
+      - run: flutter analyze
+      - run: flutter test
+      - run: dart run tool/check_manifest.dart
+      - run: scripts/spec_check.sh
+      - run: flutter build apk --release
+      - run: scripts/check_apk_permissions.sh build/app/outputs/flutter-apk/app-release.apk
+      - name: Draw the widgets
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest

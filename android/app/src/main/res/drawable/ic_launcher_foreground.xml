@@ -1,0 +1,29 @@
+<!-- Written by tool/make_logo.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group android:scaleX="0.6667" android:scaleY="0.6667" android:pivotX="256" android:pivotY="256">
+        <path android:pathData="M70.0,270.0a186,186 0,1 0,372,0a186,186 0,1 0,-372,0">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="256" android:centerY="270" android:gradientRadius="186">
+                <item android:offset="0" android:color="#38000000" />
+                <item android:offset="0.78" android:color="#33000000" />
+                <item android:offset="1" android:color="#00000000" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M100.0,256.0a156,156 0,1 0,312,0a156,156 0,1 0,-312,0" android:fillColor="#B8FFFFFF"
+            android:strokeColor="#F2FFFFFF" android:strokeWidth="3" />
+        <path android:pathData="M241.0,148.0a15,15 0,1 0,30,0a15,15 0,1 0,-30,0" android:fillColor="#111111" />
+        <path android:pathData="M334.5,310.0a15,15 0,1 0,30,0a15,15 0,1 0,-30,0" android:fillColor="#444444" />
+        <path android:pathData="M241.0,364.0a15,15 0,1 0,30,0a15,15 0,1 0,-30,0" android:fillColor="#666666" />
+        <path android:pathData="M147.5,310.0a15,15 0,1 0,30,0a15,15 0,1 0,-30,0" android:fillColor="#888888" />
+        <path android:pathData="M147.5,202.0a15,15 0,1 0,30,0a15,15 0,1 0,-30,0" android:fillColor="#A3A3A3" />
+        <path android:pathData="M208,262L244,298L328,196" android:strokeColor="#111111"
+            android:strokeWidth="34" android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

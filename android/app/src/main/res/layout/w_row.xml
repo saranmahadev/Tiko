@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="horizontal" android:gravity="center_vertical" android:id="@+id/row" android:layout_height="44dp" android:layout_width="match_parent">
+    <FrameLayout android:id="@+id/tick" android:layout_width="40dp" android:layout_height="44dp" android:contentDescription="@string/mark_done">
+        <ImageView android:id="@+id/open" android:layout_gravity="center" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/w_open" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/strong" android:layout_gravity="center" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/w_open_strong" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/done" android:layout_gravity="center" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/w_done" android:importantForAccessibility="no" />
+    </FrameLayout>
+    <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="@color/w_ink" android:includeFontPadding="false" android:fontFamily="sans-serif-medium" />
+    <TextView android:id="@+id/title_strong" android:layout_width="0dp" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="@color/w_ink" android:includeFontPadding="false" android:textStyle="bold" />
+    <TextView android:id="@+id/title_done" android:layout_width="0dp" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="@color/w_muted" android:includeFontPadding="false" android:fontFamily="sans-serif-medium" />
+    <TextView android:id="@+id/meta" android:layout_marginStart="8dp" android:maxLines="1" android:ellipsize="end" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="@color/w_muted" android:includeFontPadding="false" android:textStyle="bold" />
+</LinearLayout>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiko: write it down, get it done</title>
+<meta name="description" content="Tiko is a calm task manager for Android. Reminders, repeats, lists and a week plan, kept encrypted on your phone. No account, no cloud, no internet permission.">
+<meta property="og:title" content="Tiko: write it down, get it done">
+<meta property="og:description" content="A calm task list that stays on your phone.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tiko.saranmahadev.in/">
+<meta property="og:image" content="https://tiko.saranmahadev.in/media/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tiko.saranmahadev.in/">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#top"><img src="icons/apple-touch-icon.png" alt="" width="40" height="40">Tiko</a>
+  <nav aria-label="Sections"><a href="#day">Your day</a><a href="#late">Catch up</a><a href="#widgets">Widgets</a><a href="#privacy">Privacy</a></nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <svg class="tick" viewBox="0 0 512 512" aria-hidden="true"><path d="M90 280 214 404 450 110"/></svg>
+    <div class="copy">
+      <h1>Write it down. Pick a day. Get it done.</h1>
+      <p class="lede">Tiko is a task list with nothing to learn and nobody watching. It lives on your phone, and only there.</p>
+      <p class="soon">Coming to Google Play for Android 8 and later. Free.</p>
+    </div>
+    <form class="today" aria-labelledby="today-title" id="today">
+      <h2 id="today-title">Today</h2>
+      <div class="progress"><output id="count">2 of 5 done</output><progress id="bar" max="5" value="2" aria-label="Tasks done">2 of 5</progress></div>
+      <label><input type="checkbox" checked><span>Water the plants</span></label>
+      <label><input type="checkbox" checked><span>Reply to Meera</span></label>
+      <label><input type="checkbox"><span>Send the project report<small>11:00, Work</small></span></label>
+      <label><input type="checkbox"><span>Call the dentist<small>16:00</small></span></label>
+      <label><input type="checkbox"><span>Evening walk<small>18:30, every day</small></span></label>
+      <p class="hint">Go on, tick one.</p>
+    </form>
+  </section>
+
+  <section id="day" class="band">
+    <h2>From a thought to a plan.</h2>
+    <div class="shots" tabindex="0" role="group" aria-label="Screenshots, scroll sideways">
+      <figure><div class="phone"><picture><source srcset="screens/today_dark.webp" media="(prefers-color-scheme: dark)"><img src="screens/today_light.webp" alt="Today: progress, one overdue task and three to do" width="780" height="1688" loading="lazy"></picture></div><figcaption><b>Today</b>Swipe right to finish, left for tomorrow.</figcaption></figure>
+      <figure><div class="phone"><picture><source srcset="screens/task_dark.webp" media="(prefers-color-scheme: dark)"><img src="screens/task_light.webp" alt="A task with its day, reminder, repeat, list, priority and steps" width="780" height="1688" loading="lazy"></picture></div><figcaption><b>Every task, one screen</b>Steps, notes, files and repeats.</figcaption></figure>
+      <figure><div class="phone"><picture><source srcset="screens/plan_dark.webp" media="(prefers-color-scheme: dark)"><img src="screens/plan_light.webp" alt="Plan: a week of tasks in one list" width="780" height="1688" loading="lazy"></picture></div><figcaption><b>Plan</b>The week as one list, the month a tap away.</figcaption></figure>
+      <figure><div class="phone"><picture><source srcset="screens/lists_dark.webp" media="(prefers-color-scheme: dark)"><img src="screens/lists_light.webp" alt="Lists: Inbox, your own lists, Someday, Completed and Trash" width="780" height="1688" loading="lazy"></picture></div><figcaption><b>Lists</b>An inbox, your own, and Someday.</figcaption></figure>
+    </div>
+    <p class="fine">Shown with made-up tasks, in your device’s light or dark setting.</p>
+  </section>
+
+  <section id="late" class="band late">
+    <div class="phone"><picture><source srcset="screens/catch-up_dark.webp" media="(prefers-color-scheme: dark)"><img src="screens/catch-up_light.webp" alt="Catch up: one overdue task with choices to move, put aside or finish it" width="780" height="1688" loading="lazy"></picture></div>
+    <div>
+      <h2>Late is not a failure.</h2>
+      <p class="lede">A red list of missed tasks is a good way to stop opening an app. Tiko says “1 overdue” in plain grey and offers to help.</p>
+      <ul>
+        <li><b>One at a time.</b> Do it today, tomorrow, another day, someday, or not at all.</li>
+        <li><b>Or all at once.</b> Move everything to today in one step, and undo it if you change your mind.</li>
+        <li><b>Repeats move on.</b> A weekly task finished late comes back on its next real date.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="widgets" class="band dark">
+    <h2>Eight widgets. Tick without opening the app.</h2>
+    <ul class="grid">
+      <li><b>Today</b>Your list and how far you are</li><li><b>One list</b>Shopping, or any other</li><li><b>Week</b>The next seven days, counted</li><li><b>Next up</b>The one thing to do now</li>
+      <li><b>Left today</b>A number at a glance</li><li><b>Quick add</b>Straight to a new task</li><li><b>Overdue</b>Late ones, moved to today</li><li><b>Add</b>The smallest button</li>
+    </ul>
+    <p>With the app lock on, widgets show counts and never a title.</p>
+  </section>
+
+  <section class="band more">
+    <h2>Small things, done properly.</h2>
+    <ul class="grid">
+      <li><b>Reminders</b>At the time you choose, quiet at night if you like</li>
+      <li><b>Undo</b>After every change, and a trash that keeps things 30 days</li>
+      <li><b>Search</b>Words in titles and notes, narrowed by filters</li>
+      <li><b>Bring your tasks</b>From Todoist, TickTick, Microsoft To Do, ICS or a plain list</li>
+      <li><b>Take them out</b>As JSON, CSV, Markdown or ICS</li>
+      <li><b>Easy to read</b>High contrast, large text and a dyslexia-friendly font</li>
+      <li><b>Quiet sounds</b>Short and soft, and easy to turn off</li>
+      <li><b>Add from anywhere</b>A shortcut, a settings tile, or text shared from another app</li>
+    </ul>
+  </section>
+
+  <section id="privacy" class="band private">
+    <div>
+      <h2>Your to-do list is a diary. We treat it like one.</h2>
+      <p class="lede">Tiko does not ask Android for internet access, so nothing you write can be sent anywhere.</p>
+      <a class="button" href="privacy.html">Read the privacy policy</a>
+    </div>
+    <ul>
+      <li><b>No account</b>, no ads, no analytics.</li>
+      <li><b>Encrypted on your phone</b>, with a key kept in its secure storage.</li>
+      <li><b>PIN and fingerprint lock</b>, and screenshots blocked if you want.</li>
+      <li><b>Encrypted backups</b> that you make and keep, attachments included.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p><a href="privacy.html">Privacy policy</a><a href="https://github.com/saranmahadev/Tiko/issues">Get help</a><a href="https://saranmahadev.in">Saran Mahadev</a></p>
+  <p class="fine">Typeface: Manrope, SIL Open Font License. This site loads nothing from other servers and sets no cookies. Todoist, TickTick and Microsoft To Do belong to their owners, who have no part in Tiko.</p>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>

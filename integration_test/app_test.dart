@@ -1,0 +1,79 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tiko/main.dart' as app;
+import 'package:tiko/platform/device.dart';
+
+Finder key(String k) => find.byKey(Key(k));
+
+/// Waits for real time to pass; a device has no fake clock.
+Future<void> until(WidgetTester t, Finder finder) async {
+  for (var i = 0; i < 600 && finder.evaluate().isEmpty; i++) {
+    await t.pump(const Duration(milliseconds: 500));
+  }
+  expect(finder, findsWidgets);
+}
+
+Future<void> tap(WidgetTester t, Finder finder) async {
+  await until(t, finder);
+  await t.ensureVisible(finder.first);
+  await t.pump(const Duration(seconds: 1));
+  await t.tap(finder.first);
+  await t.pump(const Duration(seconds: 2));
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('REL-5 the real app on a device', (t) async {
+    // The Android side answers every call that needs no person.
+    final device = AndroidDevice();
+    debugPrint('E2E: start');
+    await device.schedule(const []);
+    await device.updateWidgets('{}');
+    await device.setSecure(false);
+    await device.biometricsAvailable();
+    await device.takeLaunchAction();
+    debugPrint('E2E: channel');
+    for (final sound in [
+      'add', 'complete', 'all_done', 'delete', 'undo', //
+      'drop', 'snooze', 'error',
+    ]) {
+      await device.feedback(sound, 'light');
+    }
+    for (final touch in ['tick', 'confirm', 'heavy', 'longPress', 'reject']) {
+      await device.feedback(null, touch);
+    }
+    debugPrint('E2E: sounds');
+
+    // The app itself, with its encrypted database.
+    // The welcome screen moves forever; keep it still for the test.
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await app.main();
+    await t.pump(const Duration(seconds: 5));
+    debugPrint('E2E: app started');
+    if (key('start').evaluate().isNotEmpty) await tap(t, key('start'));
+    final title = 'Device task ${DateTime.now().millisecondsSinceEpoch}';
+    await tap(t, key('add'));
+    await until(t, key('title'));
+    await t.enterText(key('title'), title);
+    await t.pump(const Duration(seconds: 1));
+    await tap(t, key('save'));
+    await until(t, find.text(title));
+    debugPrint('E2E: added');
+    await tap(t, key('check-$title'));
+    debugPrint('E2E: done');
+    for (final tab in ['Plan', 'Lists', 'Search', 'Today']) {
+      await tap(t, key('tab-$tab'));
+    }
+    await tap(t, find.byTooltip('Settings'));
+    await t.scrollUntilVisible(
+      find.text('Sounds'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    debugPrint('E2E: settings');
+    expect(t.takeException(), isNull);
+  }, timeout: const Timeout(Duration(minutes: 25)));
+}
