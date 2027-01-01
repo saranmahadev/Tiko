@@ -13,11 +13,10 @@
 
 The app and the listing link to `https://tiko.saranmahadev.in/privacy.html`, so this comes before the first upload to Play.
 
-1. DNS for `saranmahadev.in`: a `CNAME` record, `tiko` to `saranmahadev.github.io`.
-2. Repository Settings, Pages: Source "GitHub Actions", Custom domain `tiko.saranmahadev.in`, then Enforce HTTPS when the certificate is ready.
-3. Merge to `master`, which runs the **Site** workflow.
-
-With GitHub Actions as the source, GitHub reads the domain from Settings; `site/CNAME` only records it.
+1. In your Firebase project, Hosting, add a site named `tiko-saranmahadev`. If the name is taken, pick another and put it in `firebase.json`.
+2. On that site, add the custom domain `tiko.saranmahadev.in` and create the DNS records Firebase shows.
+3. In this repository's Settings, Secrets and variables, Actions: add the variable `FIREBASE_PROJECT_ID` and the secret `FIREBASE_SERVICE_ACCOUNT` (a service account JSON key with the Firebase Hosting Admin role).
+4. Merge to `master`. The **Site** workflow deploys on every change to `site/`.
 
 ## The bundle for Play
 

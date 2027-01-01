@@ -3,6 +3,7 @@
 Each roadmap phase is a release. Built on 28 December 2026; none has been tried on a phone yet.
 
 ## Unreleased
+- The app ID is now `in.saranmahadev.tiko`. An earlier install counts as a different app: back up in it, install the new one and restore. Licensed under MIT. The site is hosted on Firebase.
 - Settings links to the privacy policy and lists open-source licences.
 - A site and the Google Play listing, images and bundle build.
 
