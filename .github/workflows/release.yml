@@ -1,25 +1,49 @@
-name: Release build
-# Manual only. Builds an APK and the bundle Google Play takes, and keeps both
-# as run artifacts; publishes nothing.
+name: Release
+# Publishes the version in pubspec.yaml as a GitHub Release, once: when
+# pubspec.yaml changes on master, or by hand. The site's download button
+# always points at the newest release.
 on:
+  push:
+    branches: [master]
+    paths: [pubspec.yaml]
   workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
-  apk:
+  release:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Read the version and its changelog entry
+        id: v
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version: *\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml)
+          [ -n "$version" ]
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already released"; exit 0
+          fi
+          awk -v v="$version" '$0 ~ "^## " v "( |$)" {on=1; next} on && /^## / {exit} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no entry for $version"; exit 1; }
+          echo "new=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
+        if: steps.v.outputs.new
         with:
           distribution: temurin
           java-version: 21
       - uses: subosito/flutter-action@v2
+        if: steps.v.outputs.new
         with:
           channel: stable
           flutter-version: 3.50.4
           cache: true
       - name: Require the signing key
+        if: steps.v.outputs.new
         env:
           KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -31,18 +55,33 @@ jobs:
           printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
       - run: flutter pub get
+        if: steps.v.outputs.new
       - run: flutter analyze
+        if: steps.v.outputs.new
       - run: flutter test
+        if: steps.v.outputs.new
       - run: dart run tool/check_manifest.dart
+        if: steps.v.outputs.new
       - run: flutter build apk --release
+        if: steps.v.outputs.new
       - run: scripts/check_apk_permissions.sh build/app/outputs/flutter-apk/app-release.apk
+        if: steps.v.outputs.new
       - run: flutter build appbundle --release
-      - uses: actions/upload-artifact@v4
+        if: steps.v.outputs.new
+      - name: Keep the bundle for Play Console
+        if: steps.v.outputs.new
+        uses: actions/upload-artifact@v4
         with:
           name: tiko-play-bundle
           path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tiko-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish the release
+        if: steps.v.outputs.new
+        env:
+          VERSION: ${{ steps.v.outputs.new }}
+        run: |
+          set -euo pipefail
+          cp build/app/outputs/flutter-apk/app-release.apk tiko.apk
+          sha256sum tiko.apk > tiko.apk.sha256
+          gh release create "v$VERSION" tiko.apk tiko.apk.sha256 \
+            --target "$GITHUB_SHA" --title "Tiko $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
