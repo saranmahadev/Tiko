@@ -8,3 +8,4 @@ What Google Play needs besides the app: a privacy policy linked from the app and
 - [x] STORE-4 The store images and texts fit Google Play's limits
 - [x] STORE-5 Settings lists the licences of everything bundled, the typefaces included
 - [?] STORE-6 The policy opens in the browser on a real phone
+- [x] STORE-7 The app ID is in.saranmahadev.tiko, and everything that names the app uses it

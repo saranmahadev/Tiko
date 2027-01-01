@@ -6,7 +6,7 @@
         android:shortcutShortLabel="@string/add_task">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="dev.tiko.tiko"
+            android:targetPackage="in.saranmahadev.tiko"
             android:targetClass="dev.tiko.tiko.MainActivity">
             <extra android:name="open" android:value="add" />
         </intent>
@@ -18,7 +18,7 @@
         android:shortcutShortLabel="@string/today">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="dev.tiko.tiko"
+            android:targetPackage="in.saranmahadev.tiko"
             android:targetClass="dev.tiko.tiko.MainActivity">
             <extra android:name="open" android:value="today" />
         </intent>

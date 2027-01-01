@@ -13,6 +13,7 @@ val keys = Properties().apply {
 }
 
 android {
+    // The Kotlin package keeps its name; only the app ID is in.saranmahadev.tiko.
     namespace = "dev.tiko.tiko"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -23,8 +24,8 @@ android {
     }
 
     defaultConfig {
-        // Fixed once published; see specs/decisions/0002.
-        applicationId = "dev.tiko.tiko"
+        // Fixed once published on Google Play.
+        applicationId = "in.saranmahadev.tiko"
         minSdk = maxOf(flutter.minSdkVersion, 26)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
