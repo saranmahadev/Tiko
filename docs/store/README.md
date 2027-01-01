@@ -18,6 +18,6 @@ The app and the listing link to `https://tiko.saranmahadev.in/privacy.html`, so 
 3. In this repository's Settings, Secrets and variables, Actions: add the secret `FIREBASE_SERVICE_ACCOUNT` (a JSON key of `github-deployer@stride-11129.iam.gserviceaccount.com`).
 4. Merge to `master`. The **Site** workflow deploys on every change to `site/`.
 
-## The bundle for Play
+## Releasing
 
-The manual **Release build** workflow makes `app-release.aab`, signed with the key in the repository secrets. Upload that file in Play Console and keep Play App Signing on. Raise the number after `+` in `pubspec.yaml` for every upload.
+Raise `version:` in `pubspec.yaml` (and the number after `+`), add a `## x.y.z` entry at the top of `CHANGELOG.md`, and merge to `master`. The **Release** workflow publishes `tiko.apk` on GitHub, which the site's download button picks up, and keeps the Play bundle as the artifact `tiko-play-bundle`. The **Site** workflow rebuilds the changelog page.
